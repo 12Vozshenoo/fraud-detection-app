@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import time
@@ -77,9 +78,15 @@ CUSTOM_CSS = """
     100% { top: 106%; opacity: 0; }
 }
 
-@keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.20; }
+@keyframes dotPulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.7);
+        opacity: 0.45;
+    }
 }
 
 @keyframes statusPulse {
@@ -267,13 +274,13 @@ button, [role="button"], input, select,
 
 .status-banner .dot {
     display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: var(--copper);
-    box-shadow: 0 0 12px var(--copper);
+    background: #4CAF50;
+    box-shadow: 0 0 12px #4CAF50;
     margin-right: 10px;
-    animation: blink 1.2s infinite;
+    animation: dotPulse 1.6s ease-in-out infinite;
 }
 
 .status-banner.scanning {
@@ -643,6 +650,27 @@ div[data-testid="stAlert"] {
     box-shadow: 0 0 18px rgba(229, 57, 53, 0.45);
 }
 
+.terminal {
+    background: #0A0507;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    font-family: 'Courier New', 'Consolas', monospace;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: #C9BFAE;
+    box-shadow:
+        inset 0 0 30px rgba(0, 0, 0, 0.85),
+        0 0 18px rgba(184, 115, 51, 0.15);
+    white-space: pre-wrap;
+}
+
+.terminal .t-system { color: #B87333; }
+.terminal .t-info { color: #D4C4B7; }
+.terminal .t-scan { color: #C9A227; }
+.terminal .t-alert { color: #E53935; font-weight: 700; }
+.terminal .t-success { color: #7BB661; }
+
 .footer-note {
     color: #8C7A6E;
     font-family: 'Cinzel', serif;
@@ -673,6 +701,15 @@ div[data-testid="stAlert"] {
 }
 </style>
 """
+
+
+def _field(obj, key, default=None):
+    """Read a key from a dict-like or attribute-based object."""
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
 
 
 @st.cache_resource(show_spinner=False)
@@ -739,65 +776,140 @@ def highlight_fraud_rows(row: pd.Series) -> list[str]:
 
 
 def status_banner(text: str, scanning: bool = False) -> str:
-    """Return the HTML for an animated system-status banner."""
+    """Return the HTML for an animated system-status banner with a pulsing dot."""
     css_class = "status-banner scanning" if scanning else "status-banner"
-    return (
-        f'<div class="{css_class}"><span class="dot"></span>{text}</div>'
-    )
+    return f'<div class="{css_class}"><span class="dot"></span>{text}</div>'
 
 
-def render_donut_chart(normal_count: int, fraud_count: int) -> None:
-    """Render an animated, transparent premium donut chart."""
-    total = normal_count + fraud_count
-    fig = go.Figure(
-        go.Pie(
-            labels=["Normal", "Fraud"],
-            values=[normal_count, fraud_count],
-            hole=0.58,
-            sort=False,
-            marker=dict(
-                colors=["#B87333", "#E53935"],
-                line=dict(color="#140C0E", width=3),
-            ),
-            textinfo="label+percent",
-            textfont=dict(family="EB Garamond", size=15, color="#F5F0E6"),
-            hovertemplate=(
-                "%{label}<br>%{value:,} transactions"
-                "<br>%{percent}<extra></extra>"
-            ),
+def animate_counters(
+    total_slot,
+    fraud_slot,
+    total: int,
+    fraud_count: int,
+    duration: float = 1.5,
+) -> None:
+    """Count the Total and Fraud metrics up from zero."""
+    steps = 120
+    delay = duration / steps
+    for step in range(steps + 1):
+        fraction = step / steps
+        total_slot.metric("TOTAL TRANSACTIONS", f"{int(round(total * fraction)):,}")
+        fraud_slot.metric(
+            "FRAUDULENT TRANSACTIONS DETECTED",
+            f"{int(round(fraud_count * fraction)):,}",
         )
-    )
-    fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=10, r=10, t=10, b=10),
-        height=370,
-        showlegend=True,
-        legend=dict(
-            orientation="h",
-            y=-0.08,
-            font=dict(family="EB Garamond", color="#F5F0E6", size=13),
-        ),
-        annotations=[
-            dict(
-                text=(
-                    f"<b>{total:,}</b><br>"
-                    "<span style='font-size:11px;color:#B3A294'>SCANNED</span>"
+        if step < steps:
+            time.sleep(delay)
+
+
+def render_donut_chart(
+    normal_count: int,
+    fraud_count: int,
+    amount_at_risk: float,
+    total: int,
+    animate: bool = True,
+) -> None:
+    """Render the animated, clickable Transaction Composition donut."""
+    placeholder = st.empty()
+
+    def build(values: list[int]) -> go.Figure:
+        normal_value, fraud_value = values
+        normal_hover = f"Normal Transactions: {normal_count:,}"
+        fraud_hover = (
+            "<b>CRITICAL: Fraud Detected</b><br>"
+            f"Transactions: {fraud_count:,}<br>"
+            f"Amount at Risk: ${amount_at_risk:,.2f}"
+        )
+        figure = go.Figure(
+            go.Pie(
+                labels=["Normal", "Fraud"],
+                values=[normal_value, fraud_value],
+                hole=0.62,
+                sort=False,
+                marker=dict(
+                    colors=["#D4C4B7", "#E53935"],
+                    line=dict(color="#140C0E", width=2),
                 ),
-                x=0.5,
-                y=0.5,
-                showarrow=False,
-                font=dict(family="Cinzel", size=18, color="#C9A227"),
+                textinfo="label+percent",
+                textfont=dict(family="EB Garamond", size=15, color="#F5F0E6"),
+                customdata=[normal_hover, fraud_hover],
+                hovertemplate="%{customdata}<extra></extra>",
             )
-        ],
-        transition_duration=1000,
-    )
-    st.plotly_chart(
-        fig,
-        use_container_width=True,
-        config={"displayModeBar": False},
-        key="fraud_donut",
-    )
+        )
+        figure.update_traces(
+            marker=dict(line=dict(color="#140C0E", width=2)),
+        )
+        figure.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=10, r=10, t=10, b=10),
+            height=370,
+            showlegend=True,
+            legend=dict(
+                orientation="h",
+                y=-0.12,
+                x=0.5,
+                xanchor="center",
+                font=dict(family="EB Garamond", color="#F5F0E6", size=13),
+            ),
+            annotations=[
+                dict(
+                    text=f"<b>SCANNED</b><br>{total:,}",
+                    x=0.5,
+                    y=0.5,
+                    showarrow=False,
+                    font=dict(family="Cinzel", size=18, color="#F5F0E6"),
+                )
+            ],
+            transition_duration=1500,
+        )
+        return figure
+
+    if animate:
+        placeholder.plotly_chart(
+            build([0, 0]),
+            use_container_width=True,
+            config={"displayModeBar": False},
+            key="fraud_donut_zero",
+        )
+        time.sleep(0.2)
+
+    event = None
+    try:
+        event = placeholder.plotly_chart(
+            build([normal_count, fraud_count]),
+            use_container_width=True,
+            config={"displayModeBar": False},
+            on_select="rerun",
+            selection_mode="points",
+            key="fraud_donut",
+        )
+    except TypeError:
+        event = placeholder.plotly_chart(
+            build([normal_count, fraud_count]),
+            use_container_width=True,
+            config={"displayModeBar": False},
+            key="fraud_donut",
+        )
+
+    st.session_state["donut_animated"] = True
+
+    selection = _field(event, "selection")
+    points = _field(selection, "points", []) or []
+    if points:
+        point = points[0]
+        label = _field(point, "label")
+        if label not in ("Normal", "Fraud"):
+            point_index = _field(point, "point_index", _field(point, "pointNumber"))
+            label = {0: "Normal", 1: "Fraud"}.get(point_index)
+        if label in ("Normal", "Fraud"):
+            signature = f"chart::{label}"
+            if (
+                st.session_state.get("chart_ignore") != signature
+                and st.session_state.get("chart_sig") != signature
+            ):
+                st.session_state["chart_sig"] = signature
+                st.session_state["chart_filter"] = label
 
 
 def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
@@ -960,11 +1072,19 @@ def render_explanation(row: pd.Series) -> None:
     st.markdown("### TRANSACTION DETAILS & EXPLANATION")
 
     try:
-        amount = float(pd.to_numeric(pd.Series([row.get("Amount")]), errors="coerce").fillna(0.0).iloc[0])
+        amount = float(
+            pd.to_numeric(pd.Series([row.get("Amount")]), errors="coerce")
+            .fillna(0.0)
+            .iloc[0]
+        )
     except Exception:
         amount = 0.0
     try:
-        trans_time = float(pd.to_numeric(pd.Series([row.get("Time")]), errors="coerce").fillna(0.0).iloc[0])
+        trans_time = float(
+            pd.to_numeric(pd.Series([row.get("Time")]), errors="coerce")
+            .fillna(0.0)
+            .iloc[0]
+        )
     except Exception:
         trans_time = 0.0
     probability = float(row.get("Fraud Probability", 0.0))
@@ -1244,6 +1364,22 @@ def main() -> None:
             )
             st.stop()
 
+        scan_total = len(valid)
+        progress_bar = st.progress(0)
+        progress_text = st.empty()
+        scan_steps = 40
+        for scan_step in range(scan_steps + 1):
+            fraction = scan_step / scan_steps
+            scanned = int(scan_total * fraction)
+            progress_text.markdown(
+                f"**SCANNING TRANSACTIONS... {scanned:,} / {scan_total:,}**"
+            )
+            progress_bar.progress(int(fraction * 100))
+            if scan_step < scan_steps:
+                time.sleep(2.0 / scan_steps)
+        progress_text.empty()
+        progress_bar.empty()
+
         try:
             with st.spinner("SCORING TRANSACTIONS WITH THE RANDOM FOREST ENGINE ..."):
                 scored = score_transactions(
@@ -1263,6 +1399,11 @@ def main() -> None:
         st.session_state["scored"] = scored
         st.session_state["scored_key"] = source_key
         st.session_state["invalid_count"] = invalid_count
+        st.session_state["donut_animated"] = False
+        st.session_state.pop("counter_token", None)
+        st.session_state["chart_filter"] = None
+        st.session_state["chart_sig"] = None
+        st.session_state["chart_ignore"] = None
 
     if invalid_count:
         st.warning(
@@ -1288,9 +1429,7 @@ def main() -> None:
     )
 
     status_slot.markdown(
-        status_banner(
-            f"SYSTEM ONLINE // {fraud_count:,} THREAT(S) FLAGGED"
-        ),
+        status_banner(f"SYSTEM ONLINE // {fraud_count:,} THREAT(S) FLAGGED"),
         unsafe_allow_html=True,
     )
 
@@ -1301,13 +1440,17 @@ def main() -> None:
     )
 
     metric_columns = st.columns(3)
-    metric_columns[0].metric("TOTAL TRANSACTIONS", f"{total:,}")
-    metric_columns[1].metric(
-        "FRAUDULENT TRANSACTIONS DETECTED",
-        f"{fraud_count:,}",
-        help="Rows whose fraud probability is at or above the selected threshold.",
-    )
+    total_slot = metric_columns[0].empty()
+    fraud_slot = metric_columns[1].empty()
     metric_columns[2].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
+
+    counter_token = f"counters::{source_key}"
+    if st.session_state.get("counter_token") == counter_token:
+        total_slot.metric("TOTAL TRANSACTIONS", f"{total:,}")
+        fraud_slot.metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
+    else:
+        animate_counters(total_slot, fraud_slot, total, fraud_count)
+        st.session_state["counter_token"] = counter_token
 
     if simulate_clicked:
         st.markdown("### LIVE STREAM SIMULATION")
@@ -1318,7 +1461,9 @@ def main() -> None:
                 stream_amount = float(
                     pd.to_numeric(
                         pd.Series([stream_row.get("Amount")]), errors="coerce"
-                    ).fillna(0.0).iloc[0]
+                    )
+                    .fillna(0.0)
+                    .iloc[0]
                 )
             except Exception:
                 stream_amount = 0.0
@@ -1402,7 +1547,18 @@ def main() -> None:
 
     with chart_column:
         st.markdown("#### TRANSACTION COMPOSITION")
-        render_donut_chart(total - fraud_count, fraud_count)
+        render_donut_chart(
+            normal_count=total - fraud_count,
+            fraud_count=fraud_count,
+            amount_at_risk=amount_flagged,
+            total=total,
+            animate=not st.session_state.get("donut_animated", False),
+        )
+        if st.session_state.get("chart_filter"):
+            st.caption(
+                f"Donut drill-down active: showing only "
+                f"**{st.session_state['chart_filter']}** transactions."
+            )
 
     with insight_column:
         st.markdown("#### SCREENING SUMMARY")
@@ -1481,6 +1637,16 @@ def main() -> None:
 
     st.markdown("### TRANSACTION-LEVEL RESULTS")
 
+    if st.session_state.get("chart_filter"):
+        filter_info = st.columns([3, 1])
+        filter_info[0].caption(
+            f"Donut filter active → showing only "
+            f"**{st.session_state['chart_filter']}** transactions."
+        )
+        if filter_info[1].button("Clear chart filter", use_container_width=True):
+            st.session_state["chart_filter"] = None
+            st.session_state["chart_ignore"] = st.session_state.get("chart_sig")
+
     amount_numeric = pd.to_numeric(scored["Amount"], errors="coerce")
     amount_min = float(amount_numeric.min()) if amount_numeric.notna().any() else 0.0
     amount_max = float(amount_numeric.max()) if amount_numeric.notna().any() else 1.0
@@ -1512,14 +1678,16 @@ def main() -> None:
         filter_min, filter_max = amount_min, amount_max
 
     view = fraud_df if only_fraud else scored
-    view = view[
-        (view["Amount"] >= filter_min) & (view["Amount"] <= filter_max)
-    ]
+    view = view[(view["Amount"] >= filter_min) & (view["Amount"] <= filter_max)]
+
+    chart_filter = st.session_state.get("chart_filter")
+    if chart_filter == "Fraud":
+        view = view[view["Prediction"] == "Fraud"]
+    elif chart_filter == "Normal":
+        view = view[view["Prediction"] == "Normal"]
 
     if view.empty:
-        st.success(
-            "No transactions match the current filters and threshold."
-        )
+        st.success("No transactions match the current filters and threshold.")
     else:
         total_view = len(view)
         limit = None if display_limit == "All" else int(display_limit)
@@ -1566,9 +1734,10 @@ def main() -> None:
                 selection_mode="single-row",
                 key="results_table",
             )
-            selection = getattr(table_event, "selection", None)
-            if selection is not None and getattr(selection, "rows", None):
-                selected_position = selection.rows[0]
+            selection = _field(table_event, "selection")
+            rows = _field(selection, "rows", []) or []
+            if rows:
+                selected_position = rows[0]
         except TypeError:
             st.dataframe(styled, use_container_width=True, height=470)
 
@@ -1607,6 +1776,21 @@ def main() -> None:
             mime="text/csv",
             disabled=fraud_count == 0,
         )
+
+    st.markdown("### SECURITY EVENT LOG")
+    threat_level = "HIGH" if fraud_count else "LOW"
+    log_entries = [
+        ("system", "[SYSTEM] Initializing threat detection engine..."),
+        ("info", f"[INFO] Batch uploaded: {html.escape(uploaded_file.name)}"),
+        ("scan", f"[SCAN] Analyzing {total:,} records..."),
+        ("alert", f"[ALERT] {fraud_count:,} anomalies detected."),
+        ("success", f"[SUCCESS] Scan complete. Threat level: {threat_level}."),
+    ]
+    log_html = "".join(
+        f'<div class="t-{css_class}">{message}</div>'
+        for css_class, message in log_entries
+    )
+    st.markdown(f'<div class="terminal">{log_html}</div>', unsafe_allow_html=True)
 
     st.markdown(
         '<div class="footer-note">TECHLINE BANK // AI FRAUD DETECTION SYSTEM // '
