@@ -819,6 +819,7 @@ def render_donut_chart(
                 font=dict(family="Cinzel", size=15, color="#F0EDE6"),
             )
         ],
+        transition_duration=1000,
     )
 
     event = None
@@ -913,6 +914,7 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
             title="Amount (USD)",
             title_font=dict(family="EB Garamond", size=12),
         ),
+        transition_duration=1000,
     )
     st.plotly_chart(
         fig,
@@ -1150,6 +1152,17 @@ def main() -> None:
             options=[100, 500, 1000, 5000, "All"],
             index=1,
         )
+        processing_mode = st.radio(
+            "PROCESSING MODE",
+            options=["15k", "Full"],
+            index=0,
+            horizontal=True,
+            help=(
+                "15k scores a 15,000-row sample for a fast preview. Full scores "
+                "every uploaded transaction and can take much longer."
+            ),
+        )
+        processing_mode_key = "15k" if processing_mode == "15k" else "full"
         only_fraud = st.checkbox("SHOW ONLY FRAUDULENT TRANSACTIONS", value=False)
 
         st.divider()
@@ -1245,8 +1258,11 @@ def main() -> None:
         )
         return
 
+    st.markdown("<br><br>", unsafe_allow_html=True)
+
     source_key = (
-        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:{scaler_mtime}"
+        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:"
+        f"{scaler_mtime}:{processing_mode_key}"
     )
     cached_scores = st.session_state.get("scored_key") == source_key
     invalid_count = st.session_state.get("invalid_count", 0)
@@ -1322,6 +1338,9 @@ def main() -> None:
             )
             st.stop()
 
+        if processing_mode_key == "15k" and len(valid) > 15000:
+            valid = valid.sample(n=15000, random_state=42).sort_index()
+
         scan_total = len(valid)
         progress_bar = st.progress(0)
         progress_text = st.empty()
@@ -1376,28 +1395,17 @@ def main() -> None:
 
     y_pred = (scored["Prediction"] == "Fraud").astype(int).to_numpy()
 
-    has_class_column = "Class" in scored.columns
-    class_values = (
-        pd.to_numeric(scored["Class"], errors="coerce")
-        if has_class_column
-        else pd.Series(dtype=float)
-    )
-    has_class_truth = has_class_column and bool(class_values.isin([0, 1]).any())
-
-    if has_class_truth:
-        chart_fraud_count = int((class_values == 1).sum())
-        chart_normal_count = int((class_values == 0).sum())
-    else:
-        chart_fraud_count = int((y_pred == 1).sum())
-        chart_normal_count = int((y_pred == 0).sum())
-
+    chart_fraud_count = int((y_pred == 1).sum())
+    chart_normal_count = int((y_pred == 0).sum())
     chart_total = chart_fraud_count + chart_normal_count
 
     with st.expander("🔍 Debug: Data Verification", expanded=True):
         rows_loaded = int(st.session_state.get("debug_rows_loaded", len(scored)))
         st.write(f"Total rows loaded: {rows_loaded:,}")
+        st.write(f"Rows processed: {len(scored):,}")
+        st.write(f"Processing mode: {processing_mode}")
         debug_has_class = bool(
-            st.session_state.get("debug_has_class", has_class_column)
+            st.session_state.get("debug_has_class", "Class" in scored.columns)
         )
         if debug_has_class:
             st.write(
@@ -1431,18 +1439,29 @@ def main() -> None:
     st.caption(
         f"FILE: **{uploaded_file.name}** // "
         f"SCORED {total:,} TRANSACTION(S) // "
+        f"MODE {processing_mode.upper()} // "
         f"THRESHOLD {threshold:.0%}"
     )
 
-    chart_column, insight_column = st.columns([1, 1.35])
+    st.markdown("### NUMERICAL METRICS")
+    metric_row = st.columns([1, 1])
+    metric_row[0].metric("TOTAL TRANSACTIONS", f"{total:,}")
+    metric_row[1].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    prominent_metric = st.columns([1])
+    prominent_metric[0].metric(
+        "FRAUDULENT TRANSACTIONS DETECTED",
+        f"{fraud_count:,}",
+        help="Rows whose fraud probability is at or above the selected threshold.",
+    )
+
+    st.markdown("<br><br>", unsafe_allow_html=True)
+
+    chart_column, insight_column = st.columns([1.5, 1])
 
     with chart_column:
-        donut_title = (
-            "GROUND TRUTH COMPOSITION"
-            if has_class_truth
-            else "MODEL PREDICTION COMPOSITION"
-        )
-        st.markdown(f"#### {donut_title}")
+        st.markdown("#### MODEL PREDICTION COMPOSITION")
         render_donut_chart(
             normal_count=chart_normal_count,
             fraud_count=chart_fraud_count,
@@ -1490,7 +1509,10 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-    render_flagged_amounts(fraud_df)
+    st.markdown("<br><br>", unsafe_allow_html=True)
+
+    with st.container():
+        render_flagged_amounts(fraud_df)
 
     if "Class" in scored.columns:
         truth = pd.to_numeric(scored["Class"], errors="coerce")
@@ -1522,21 +1544,26 @@ def main() -> None:
     total_review_cost = false_positive * review_cost
     net_savings = amount_saved - total_review_cost
 
-    st.markdown("### BUSINESS IMPACT SUMMARY")
-    impact_columns = st.columns(3)
-    impact_columns[0].metric("AMOUNT SAVED", f"${amount_saved:,.2f}")
-    impact_columns[1].metric("REVIEW COST", f"${total_review_cost:,.2f}")
-    impact_columns[2].metric("NET SAVINGS", f"${net_savings:,.2f}")
-    if has_truth:
-        st.caption(
-            f"True positives: {true_positive:,} // False positives: "
-            f"{false_positive:,} (from the Class column)."
-        )
-    else:
-        st.caption(
-            "Ground truth unavailable, so all flagged transactions are counted as "
-            "true positives and review cost is estimated at $0."
-        )
+    st.markdown("<br><br>", unsafe_allow_html=True)
+
+    with st.container(border=True):
+        st.markdown("### BUSINESS IMPACT SUMMARY")
+        impact_columns = st.columns(3)
+        impact_columns[0].metric("AMOUNT SAVED", f"${amount_saved:,.2f}")
+        impact_columns[1].metric("REVIEW COST", f"${total_review_cost:,.2f}")
+        impact_columns[2].metric("NET SAVINGS", f"${net_savings:,.2f}")
+        if has_truth:
+            st.caption(
+                f"True positives: {true_positive:,} // False positives: "
+                f"{false_positive:,} (from the Class column)."
+            )
+        else:
+            st.caption(
+                "Ground truth unavailable, so all flagged transactions are counted "
+                "as true positives and review cost is estimated at $0."
+            )
+
+    st.markdown("<br>", unsafe_allow_html=True)
 
     report_bytes, report_name, report_mime = generate_report(
         total=total,
@@ -1551,12 +1578,6 @@ def main() -> None:
         file_name=report_name,
         mime=report_mime,
     )
-
-    st.markdown("### NUMERICAL METRICS")
-    metric_columns = st.columns(3)
-    metric_columns[0].metric("TOTAL TRANSACTIONS", f"{total:,}")
-    metric_columns[1].metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
-    metric_columns[2].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
 
     if simulate_clicked:
         st.markdown("### LIVE STREAM SIMULATION")
@@ -1589,6 +1610,8 @@ def main() -> None:
             time.sleep(0.1)
         st.caption("Live stream simulation complete — 10 transactions inspected.")
 
+    st.markdown("<br><br>", unsafe_allow_html=True)
+    st.divider()
     st.markdown("### TRANSACTION-LEVEL RESULTS")
 
     if st.session_state.get("chart_filter"):
