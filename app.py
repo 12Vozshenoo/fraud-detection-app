@@ -29,6 +29,7 @@ METADATA_PATH = BASE_DIR / "model_metadata.json"
 FALLBACK_FEATURES = ["Time", "Amount", *[f"V{i}" for i in range(1, 29)]]
 DEFAULT_THRESHOLD = 0.5
 MAX_TABLE_ROWS = 1000
+MAX_CSV_ROWS = 15000
 
 CUSTOM_CSS = """
 <style>
@@ -38,8 +39,8 @@ CUSTOM_CSS = """
     --bg: #140C0E;
     --panel: #22181A;
     --panel-2: #2A1E20;
-    --border: #4A4A4A;
-    --border-soft: #3A3A3A;
+    --border: #3A3A3A;
+    --border-soft: #2F2F2F;
     --text: #F0EDE6;
     --muted: #A9A29A;
     --crimson: #E53935;
@@ -411,7 +412,7 @@ div[data-testid="stFileUploader"]::after {
     width: 100%;
     height: 2px;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, #6A6A6A, #4A4A4A, transparent);
+    background: linear-gradient(90deg, transparent, #6A6A6A, #3A3A3A, transparent);
     box-shadow: 0 0 12px rgba(240, 237, 230, 0.25);
     animation: laserScan 3.6s linear infinite;
 }
@@ -693,12 +694,12 @@ def load_metadata(metadata_mtime: float) -> dict:
 
 
 @st.cache_data(show_spinner=False)
-def read_csv_bytes(raw: bytes) -> pd.DataFrame:
-    """Read a CSV upload, retrying with Latin-1 if UTF-8 decoding fails."""
+def read_csv_bytes(raw: bytes, nrows: int = MAX_CSV_ROWS) -> pd.DataFrame:
+    """Read a CSV upload (capped rows), retrying with Latin-1 if needed."""
     try:
-        return pd.read_csv(io.BytesIO(raw))
+        return pd.read_csv(io.BytesIO(raw), nrows=nrows)
     except UnicodeDecodeError:
-        return pd.read_csv(io.BytesIO(raw), encoding="latin-1")
+        return pd.read_csv(io.BytesIO(raw), encoding="latin-1", nrows=nrows)
 
 
 def score_transactions(
@@ -770,7 +771,7 @@ def render_donut_chart(
     animate: bool = True,
 ) -> None:
     """Render the animated, clickable Transaction Composition donut."""
-    placeholder = st.empty()
+    chart_placeholder = st.empty()
 
     def build(values: list[int]) -> go.Figure:
         normal_value, fraud_value = values
@@ -786,14 +787,17 @@ def render_donut_chart(
                 values=[normal_value, fraud_value],
                 hole=0.62,
                 sort=False,
+                direction="clockwise",
                 marker=dict(
-                    colors=["#D4C4B7", "#E53935"],
+                    colors=["#4A3B36", "#E53935"],
                     line=dict(color="#140C0E", width=2),
                 ),
                 textinfo="label+percent",
+                textposition="outside",
                 textfont=dict(family="EB Garamond", size=15, color="#F0EDE6"),
                 customdata=[normal_hover, fraud_hover],
                 hovertemplate="%{customdata}<extra></extra>",
+                automargin=True,
             )
         )
         figure.update_traces(
@@ -802,12 +806,12 @@ def render_donut_chart(
         figure.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            margin=dict(l=10, r=10, t=10, b=10),
-            height=370,
+            margin=dict(t=50, b=50, l=50, r=50),
+            height=430,
             showlegend=True,
             legend=dict(
                 orientation="h",
-                y=-0.12,
+                y=-0.2,
                 x=0.5,
                 xanchor="center",
                 font=dict(family="EB Garamond", color="#F0EDE6", size=13),
@@ -826,17 +830,20 @@ def render_donut_chart(
         return figure
 
     if animate:
-        placeholder.plotly_chart(
-            build([0, 0]),
-            use_container_width=True,
-            config={"displayModeBar": False},
-            key="fraud_donut_zero",
-        )
-        time.sleep(0.2)
+        for step in range(1, 11):
+            dummy_normal = int(normal_count * (step / 10))
+            dummy_fraud = int(fraud_count * (step / 10))
+            chart_placeholder.plotly_chart(
+                build([dummy_normal, dummy_fraud]),
+                use_container_width=True,
+                config={"displayModeBar": False},
+                key=f"fraud_donut_step_{step}",
+            )
+            time.sleep(0.1)
 
     event = None
     try:
-        event = placeholder.plotly_chart(
+        event = chart_placeholder.plotly_chart(
             build([normal_count, fraud_count]),
             use_container_width=True,
             config={"displayModeBar": False},
@@ -845,7 +852,7 @@ def render_donut_chart(
             key="fraud_donut",
         )
     except TypeError:
-        event = placeholder.plotly_chart(
+        event = chart_placeholder.plotly_chart(
             build([normal_count, fraud_count]),
             use_container_width=True,
             config={"displayModeBar": False},
@@ -897,7 +904,7 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
                 customdata=top["Time"],
                 marker=dict(
                     color="#E53935",
-                    line=dict(color="#4A4A4A", width=1.5),
+                    line=dict(color="#3A3A3A", width=1.5),
                 ),
                 text=[f"${value:,.0f}" for value in top["Amount"]],
                 textposition="outside",
@@ -1279,17 +1286,26 @@ def main() -> None:
         )
 
         try:
-            df = read_csv_bytes(uploaded_file.getvalue())
+            df = read_csv_bytes(uploaded_file.getvalue(), nrows=MAX_CSV_ROWS)
         except pd.errors.EmptyDataError:
             st.error("The uploaded file is empty. Please select a valid CSV export.")
             st.stop()
         except Exception as exc:
-            st.error(f"The uploaded file could not be parsed as CSV: {exc}")
+            st.error(
+                f"The uploaded file could not be parsed as CSV (file may be too "
+                f"large or malformed): {exc}"
+            )
             st.stop()
 
         if df.empty:
             st.error("The uploaded CSV contains a header but no transaction rows.")
             st.stop()
+
+        if len(df) >= MAX_CSV_ROWS:
+            st.info(
+                f"Large file detected — only the first {MAX_CSV_ROWS:,} rows were "
+                "loaded to keep the app responsive."
+            )
 
         missing_columns = [
             column for column in feature_columns if column not in df.columns
@@ -1751,7 +1767,10 @@ def main() -> None:
         f'<div class="t-{css_class}">{message}</div>'
         for css_class, message in log_entries
     )
-    st.markdown(f'<div class="terminal reveal-on-scroll">{log_html}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="terminal reveal-on-scroll">{log_html}</div>',
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         '<div class="footer-note">TECHLINE BANK // AI FRAUD DETECTION SYSTEM // '
