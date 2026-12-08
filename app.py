@@ -30,6 +30,8 @@ FALLBACK_FEATURES = ["Time", "Amount", *[f"V{i}" for i in range(1, 29)]]
 DEFAULT_THRESHOLD = 0.5
 MAX_TABLE_ROWS = 1000
 MAX_CSV_ROWS = 15000
+SAMPLE_MODE = "Sample (Fast, 15k rows)"
+FULL_MODE = "Full Dataset (All rows)"
 
 CUSTOM_CSS = """
 <style>
@@ -694,8 +696,8 @@ def load_metadata(metadata_mtime: float) -> dict:
 
 
 @st.cache_data(show_spinner=False)
-def read_csv_bytes(raw: bytes, nrows: int = MAX_CSV_ROWS) -> pd.DataFrame:
-    """Read a CSV upload (capped rows), retrying with Latin-1 if needed."""
+def read_csv_bytes(raw: bytes, nrows: int | None = MAX_CSV_ROWS) -> pd.DataFrame:
+    """Read a CSV upload, optionally capping the number of rows."""
     try:
         return pd.read_csv(io.BytesIO(raw), nrows=nrows)
     except UnicodeDecodeError:
@@ -794,7 +796,7 @@ def render_donut_chart(
                 ),
                 textinfo="label+percent",
                 textposition="outside",
-                textfont=dict(family="EB Garamond", size=15, color="#F0EDE6"),
+                textfont=dict(family="EB Garamond", size=14, color="#F0EDE6"),
                 customdata=[normal_hover, fraud_hover],
                 hovertemplate="%{customdata}<extra></extra>",
                 automargin=True,
@@ -1156,6 +1158,15 @@ def main() -> None:
         st.markdown("### TECHLINE // OPS")
         st.caption("GOTHIC FRAUD CONTROL PANEL")
 
+        processing_mode = st.radio(
+            "Processing Mode",
+            [SAMPLE_MODE, FULL_MODE],
+            help=(
+                "Sample mode reads the first 15,000 rows for speed. Full Dataset "
+                "mode processes every uploaded row and may be slower."
+            ),
+        )
+
         threshold = st.slider(
             "DECISION THRESHOLD",
             min_value=0.05,
@@ -1268,8 +1279,16 @@ def main() -> None:
         )
         return
 
+    if processing_mode == SAMPLE_MODE:
+        st.caption("Processing a sample of 15,000 rows.")
+    else:
+        st.warning(
+            "Processing full dataset. This may take a moment depending on file size."
+        )
+
     source_key = (
-        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:{scaler_mtime}"
+        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:"
+        f"{scaler_mtime}:{processing_mode}"
     )
     cached_scores = st.session_state.get("scored_key") == source_key
     invalid_count = st.session_state.get("invalid_count", 0)
@@ -1285,8 +1304,10 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
+        nrows = MAX_CSV_ROWS if processing_mode == SAMPLE_MODE else None
+
         try:
-            df = read_csv_bytes(uploaded_file.getvalue(), nrows=MAX_CSV_ROWS)
+            df = read_csv_bytes(uploaded_file.getvalue(), nrows=nrows)
         except pd.errors.EmptyDataError:
             st.error("The uploaded file is empty. Please select a valid CSV export.")
             st.stop()
@@ -1300,12 +1321,6 @@ def main() -> None:
         if df.empty:
             st.error("The uploaded CSV contains a header but no transaction rows.")
             st.stop()
-
-        if len(df) >= MAX_CSV_ROWS:
-            st.info(
-                f"Large file detected — only the first {MAX_CSV_ROWS:,} rows were "
-                "loaded to keep the app responsive."
-            )
 
         missing_columns = [
             column for column in feature_columns if column not in df.columns
@@ -1651,8 +1666,8 @@ def main() -> None:
 
         if total_view > MAX_TABLE_ROWS:
             st.caption(
-                f"Showing first {MAX_TABLE_ROWS:,} rows out of "
-                f"{total_view:,} scored transactions."
+                f"Showing first {MAX_TABLE_ROWS:,} rows out of {total:,} "
+                "transactions."
             )
             display = view.head(MAX_TABLE_ROWS)
         else:
