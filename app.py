@@ -1,3 +1,4 @@
+```python
 """Streamlit web interface for the TechLine Bank fraud detection system."""
 
 from __future__ import annotations
@@ -785,7 +786,7 @@ def render_donut_chart(
             go.Pie(
                 labels=["Normal", "Fraud"],
                 values=[normal_value, fraud_value],
-                hole=0.62,
+                hole=0.55,
                 sort=False,
                 direction="clockwise",
                 marker=dict(
@@ -806,7 +807,7 @@ def render_donut_chart(
         figure.update_layout(
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            margin=dict(t=50, b=50, l=50, r=50),
+            margin=dict(t=60, b=60, l=40, r=40),
             height=430,
             showlegend=True,
             legend=dict(
@@ -822,7 +823,7 @@ def render_donut_chart(
                     x=0.5,
                     y=0.5,
                     showarrow=False,
-                    font=dict(family="Cinzel", size=18, color="#F0EDE6"),
+                    font=dict(family="Cinzel", size=15, color="#F0EDE6"),
                 )
             ],
             transition_duration=2000,
@@ -1394,6 +1395,22 @@ def main() -> None:
         "Fraud Probability", ascending=False
     ).reset_index(drop=True)
 
+    y_pred = (scored["Prediction"] == "Fraud").astype(int).to_numpy()
+
+    if "Class" in scored.columns:
+        class_values = pd.to_numeric(scored["Class"], errors="coerce")
+        if class_values.isin([0, 1]).any():
+            chart_fraud_count = int((class_values == 1).sum())
+            chart_normal_count = int((class_values == 0).sum())
+        else:
+            chart_fraud_count = int((y_pred == 1).sum())
+            chart_normal_count = int((y_pred == 0).sum())
+    else:
+        chart_fraud_count = int((y_pred == 1).sum())
+        chart_normal_count = int((y_pred == 0).sum())
+
+    chart_total = chart_fraud_count + chart_normal_count
+
     total = len(scored)
     fraud_df = scored.loc[scored["Prediction"] == "Fraud"]
     fraud_count = len(fraud_df)
@@ -1480,10 +1497,10 @@ def main() -> None:
     with chart_column:
         st.markdown("#### TRANSACTION COMPOSITION")
         render_donut_chart(
-            normal_count=total - fraud_count,
-            fraud_count=fraud_count,
+            normal_count=chart_normal_count,
+            fraud_count=chart_fraud_count,
             amount_at_risk=amount_flagged,
-            total=total,
+            total=chart_total,
             animate=not st.session_state.get("donut_animated", False),
         )
         if st.session_state.get("chart_filter"):
@@ -1781,3 +1798,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+```
