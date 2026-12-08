@@ -898,7 +898,7 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=10, r=10, t=20, b=10),
+        margin=dict(l=20, r=20, t=50, b=20),
         height=300,
         font=dict(family="EB Garamond", color="#F0EDE6"),
         xaxis=dict(
@@ -1152,6 +1152,10 @@ def main() -> None:
             options=[100, 500, 1000, 5000, "All"],
             index=1,
         )
+        sort_by = st.selectbox(
+            "SORT TABLE BY",
+            ["Time (Original Order)", "Risk (Highest Fraud Probability)"],
+        )
         processing_mode = st.radio(
             "PROCESSING MODE",
             options=["15k", "Full"],
@@ -1389,9 +1393,16 @@ def main() -> None:
     scored["Prediction"] = np.where(
         scored["Fraud Probability"] >= threshold, "Fraud", "Normal"
     )
-    scored = scored.sort_values(
-        "Fraud Probability", ascending=False
-    ).reset_index(drop=True)
+
+    if sort_by == "Risk (Highest Fraud Probability)":
+        scored = scored.sort_values(
+            "Fraud Probability", ascending=False
+        ).reset_index(drop=True)
+    else:
+        if "Time" in scored.columns:
+            scored = scored.sort_values("Time").reset_index(drop=True)
+        else:
+            scored = scored.reset_index(drop=True)
 
     y_pred = (scored["Prediction"] == "Fraud").astype(int).to_numpy()
 
@@ -1478,7 +1489,7 @@ def main() -> None:
         st.markdown("#### SCREENING SUMMARY")
 
         if fraud_count:
-            top_probability = float(scored.iloc[0]["Fraud Probability"])
+            top_probability = float(scored["Fraud Probability"].max())
             recommendation = (
                 "Prioritise the highest-probability alerts for manual review "
                 "before settlement. Lowering the threshold surfaces more "
@@ -1693,7 +1704,7 @@ def main() -> None:
         ]
         table = display[lead_columns + other_columns]
 
-        formatters = {"Fraud Probability": "{:.2%}", "Time": "{:,.0f}"}
+        formatters = {"Fraud Probability": "{:.4%}", "Time": "{:,.0f}"}
         if "Amount" in table.columns:
             formatters["Amount"] = "${:,.2f}"
         for column in table.columns:
@@ -1723,7 +1734,7 @@ def main() -> None:
 
         shown = len(display)
         st.caption(
-            f"Rows are sorted by fraud probability; flagged transactions are "
+            f"Rows follow the selected sort order; flagged transactions are "
             f"highlighted in crimson. Click a row to inspect it ({shown:,} shown)."
         )
 
