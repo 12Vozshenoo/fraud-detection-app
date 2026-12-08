@@ -28,94 +28,46 @@ DEFAULT_THRESHOLD = 0.5
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 :root {
-    --neon-cyan: #00FFCC;
-    --neon-pink: #FF00FF;
-    --neon-red: #FF003C;
-    --bg: #0B0C10;
-    --panel: #1F2833;
-    --text: #C5C6C7;
+    --bg-deep: #140C0E;
+    --bg-dark: #1A1114;
+    --panel: #2B211D;
+    --panel-dark: #1F1719;
+    --border: #3E322C;
+    --crimson: #681A21;
+    --crimson-light: #8B1C2A;
+    --text: #E0D8CD;
+    --text-soft: #C9BDB0;
+    --text-muted: #A8988A;
 }
 
-@keyframes gradientFlow {
+@keyframes slowDrift {
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
 }
 
-@keyframes gridDrift {
-    0% { transform: translate3d(0, 0, 0); }
-    100% { transform: translate3d(48px, 48px, 0); }
-}
-
-@keyframes uploaderPulse {
-    0%, 100% {
-        border-color: #FF00FF;
-        box-shadow: 0 0 14px rgba(255, 0, 255, 0.35),
-                    inset 0 0 24px rgba(255, 0, 255, 0.08);
-    }
-    50% {
-        border-color: #00FFCC;
-        box-shadow: 0 0 26px rgba(0, 255, 204, 0.55),
-                    inset 0 0 30px rgba(0, 255, 204, 0.10);
-    }
-}
-
-@keyframes laserScan {
-    0% { top: -8%; opacity: 0; }
-    8% { opacity: 1; }
-    92% { opacity: 1; }
-    100% { top: 106%; opacity: 0; }
-}
-
-@keyframes blink {
+@keyframes quietPulse {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.20; }
-}
-
-@keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.65; }
-}
-
-@keyframes cardGlow {
-    0%, 100% { box-shadow: 0 0 14px rgba(0, 255, 204, 0.30); }
-    50% { box-shadow: 0 0 26px rgba(255, 0, 255, 0.35); }
+    50% { opacity: 0.55; }
 }
 
 html, body, [class*="css"] {
-    font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+    font-family: 'EB Garamond', Georgia, serif;
 }
 
 .stApp {
-    background: linear-gradient(-45deg, #0B0C10, #150A20, #062A2A, #0B0C10);
-    background-size: 400% 400%;
-    animation: gradientFlow 24s ease infinite;
+    background: linear-gradient(135deg, #140C0E 0%, #1A1114 50%, #140C0E 100%);
+    background-size: 220% 220%;
+    animation: slowDrift 32s ease-in-out infinite;
     color: var(--text);
-}
-
-.stApp::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-        linear-gradient(rgba(0, 255, 204, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 0, 255, 0.045) 1px, transparent 1px);
-    background-size: 48px 48px;
-    animation: gridDrift 14s linear infinite;
-    -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 85%);
-    mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 85%);
 }
 
 [data-testid="stAppViewContainer"],
 [data-testid="stHeader"] {
     background: transparent !important;
-    position: relative;
-    z-index: 1;
 }
 
 .block-container {
@@ -125,16 +77,15 @@ html, body, [class*="css"] {
 }
 
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'Orbitron', sans-serif !important;
-    color: #FFFFFF !important;
-    letter-spacing: 0.03em;
-    text-shadow: 0 0 10px rgba(0, 255, 204, 0.55),
-                 0 0 24px rgba(255, 0, 255, 0.25);
+    font-family: 'Cinzel', 'Playfair Display', Georgia, serif !important;
+    color: var(--text) !important;
+    letter-spacing: 0.04em;
+    font-weight: 600;
 }
 
 [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] li {
-    color: var(--text);
+    color: var(--text-soft);
 }
 
 button, [role="button"], input, select,
@@ -142,173 +93,138 @@ button, [role="button"], input, select,
 [data-testid="stMetric"], [data-testid="stFileUploader"],
 [data-testid="stDataFrame"], [data-testid="stPlotlyChart"],
 [data-testid="stExpander"], .hero, .insight-card, .empty-card {
-    transition: all 0.4s ease-in-out !important;
+    transition: all 0.3s ease-in-out !important;
 }
 
 .hero {
-    position: relative;
-    background: linear-gradient(125deg, rgba(11, 12, 16, 0.96), rgba(21, 10, 32, 0.92), rgba(6, 42, 42, 0.90));
-    border: 1px solid rgba(0, 255, 204, 0.60);
-    border-radius: 18px;
-    padding: 2.1rem 2.4rem;
+    background: linear-gradient(135deg, #1A1114 0%, #241A17 55%, #2B211D 100%);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--crimson);
+    border-radius: 4px;
+    padding: 2.2rem 2.4rem;
     margin-bottom: 1.2rem;
-    overflow: hidden;
-    box-shadow:
-        0 0 18px rgba(0, 255, 204, 0.32),
-        0 0 48px rgba(255, 0, 255, 0.16),
-        inset 0 0 50px rgba(255, 0, 255, 0.05);
-    animation: cardGlow 6s ease-in-out infinite;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .hero:hover {
-    transform: translateY(-3px);
-    border-color: var(--neon-pink);
-    box-shadow:
-        0 0 28px rgba(255, 0, 255, 0.50),
-        0 0 62px rgba(0, 255, 204, 0.22);
-}
-
-.hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 18px;
-    pointer-events: none;
-    border: 1px solid rgba(255, 0, 255, 0.30);
-    transform: translate(4px, 4px);
+    border-color: #5A4840;
+    border-top-color: var(--crimson-light);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
 .hero .kicker {
     text-transform: uppercase;
-    letter-spacing: 0.26em;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 10px rgba(0, 255, 204, 0.85);
-    margin-bottom: 0.7rem;
+    letter-spacing: 0.28em;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
 }
 
 .hero h1 {
-    font-size: 2.05rem;
-    line-height: 1.22;
-    margin: 0 0 0.7rem 0;
-    font-weight: 900;
-    color: #FFFFFF !important;
-    text-shadow:
-        0 0 12px rgba(0, 255, 204, 0.80),
-        0 0 32px rgba(255, 0, 255, 0.50);
+    font-size: 2.15rem;
+    line-height: 1.25;
+    margin: 0 0 0.75rem 0;
+    font-weight: 600;
+    color: var(--text) !important;
 }
 
 .hero p {
     margin: 0;
-    max-width: 820px;
-    color: #B8C2CC !important;
-    font-size: 1rem;
-    line-height: 1.6;
+    max-width: 830px;
+    color: var(--text-soft) !important;
+    font-size: 1.05rem;
+    line-height: 1.65;
 }
 
 .hero .pill-row {
-    margin-top: 1.15rem;
+    margin-top: 1.2rem;
     display: flex;
     gap: 0.55rem;
     flex-wrap: wrap;
 }
 
 .hero .pill {
-    background: rgba(0, 255, 204, 0.05);
-    border: 1px solid var(--neon-cyan);
-    color: var(--neon-cyan);
-    border-radius: 999px;
-    padding: 0.28rem 0.8rem;
-    font-size: 0.76rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    box-shadow: 0 0 10px rgba(0, 255, 204, 0.28);
-    transition: all 0.4s ease-in-out;
-}
-
-.hero .pill:nth-child(even) {
-    border-color: var(--neon-pink);
-    color: #FF8BFF;
-    box-shadow: 0 0 10px rgba(255, 0, 255, 0.28);
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-soft);
+    border-radius: 2px;
+    padding: 0.3rem 0.85rem;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: all 0.3s ease-in-out;
 }
 
 .hero .pill:hover {
-    transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 0 20px currentColor;
+    border-color: var(--crimson-light);
+    background: rgba(104, 26, 33, 0.22);
+    color: var(--text);
 }
 
 .status-banner {
-    font-family: 'Orbitron', sans-serif;
+    font-family: 'Cinzel', Georgia, serif;
     letter-spacing: 0.14em;
-    font-size: 0.76rem;
-    padding: 0.72rem 1rem;
-    margin-bottom: 1rem;
-    border: 1px solid var(--neon-cyan);
-    border-radius: 9px;
-    color: var(--neon-cyan);
-    background: rgba(0, 255, 204, 0.045);
-    box-shadow:
-        0 0 18px rgba(0, 255, 204, 0.30),
-        inset 0 0 20px rgba(0, 255, 204, 0.06);
-    animation: statusPulse 2.2s ease-in-out infinite;
+    font-size: 0.69rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.2rem;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--crimson);
+    border-radius: 2px;
+    color: var(--text-soft);
+    background: rgba(43, 33, 29, 0.55);
 }
 
 .status-banner .dot {
     display: inline-block;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--neon-cyan);
-    box-shadow: 0 0 12px var(--neon-cyan);
+    background: var(--crimson-light);
     margin-right: 10px;
-    animation: blink 1.1s infinite;
+    animation: quietPulse 2.8s ease-in-out infinite;
 }
 
 .status-banner.scanning {
-    border-color: var(--neon-pink);
-    color: #FF8BFF;
-    background: rgba(255, 0, 255, 0.05);
-    box-shadow:
-        0 0 20px rgba(255, 0, 255, 0.40),
-        inset 0 0 20px rgba(255, 0, 255, 0.08);
+    border-left-color: var(--text-muted);
+    color: var(--text);
+    background: rgba(43, 33, 29, 0.75);
 }
 
 .status-banner.scanning .dot {
-    background: var(--neon-pink);
-    box-shadow: 0 0 12px var(--neon-pink);
+    background: var(--text-muted);
 }
 
 div[data-testid="stMetric"] {
-    background: linear-gradient(145deg, rgba(16, 22, 29, 0.95), rgba(31, 40, 51, 0.92));
-    border: 1px solid var(--neon-cyan);
-    border-radius: 14px;
-    padding: 1rem 1.15rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--crimson);
+    border-radius: 3px;
+    padding: 1.05rem 1.2rem;
     min-height: 118px;
-    box-shadow:
-        0 0 14px rgba(0, 255, 204, 0.30),
-        inset 0 0 20px rgba(255, 0, 255, 0.05);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
 div[data-testid="stMetric"]:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: var(--neon-pink);
-    box-shadow:
-        0 0 24px rgba(255, 0, 255, 0.45),
-        0 0 42px rgba(0, 255, 204, 0.18);
+    transform: translateY(-2px);
+    border-color: #5A4840;
+    border-top-color: var(--crimson-light);
+    background: #332720;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
 div[data-testid="stMetricLabel"] p {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #9AA5B1 !important;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--text-muted) !important;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: clip !important;
-    line-height: 1.3;
+    line-height: 1.4;
 }
 
 div[data-testid="stMetricLabel"],
@@ -319,31 +235,27 @@ div[data-testid="stMetricLabel"] * {
 }
 
 div[data-testid="stMetricValue"] {
-    font-family: 'Orbitron', sans-serif;
-    color: var(--neon-cyan) !important;
-    font-weight: 700;
-    text-shadow: 0 0 14px rgba(0, 255, 204, 0.70);
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--text) !important;
+    font-weight: 600;
 }
 
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, rgba(11, 12, 16, 0.98), rgba(16, 24, 32, 0.97));
-    border-right: 1px solid rgba(255, 0, 255, 0.70);
-    box-shadow:
-        6px 0 30px rgba(255, 0, 255, 0.20),
-        inset -10px 0 40px rgba(0, 255, 204, 0.03);
+    background: var(--bg-deep);
+    border-right: 1px solid var(--border);
 }
 
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h1,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h4 {
-    color: var(--neon-cyan) !important;
-    text-shadow: 0 0 10px rgba(0, 255, 204, 0.65);
+    color: var(--text) !important;
+    letter-spacing: 0.08em;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li {
-    color: var(--text) !important;
+    color: var(--text-soft) !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
@@ -351,14 +263,18 @@ section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] small,
 section[data-testid="stSidebar"] [data-testid="stCheckbox"] p {
-    color: #9AA5B1 !important;
+    color: var(--text-muted) !important;
 }
 
 section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
-    background-color: #151A21 !important;
-    border: 1px solid rgba(0, 255, 204, 0.45) !important;
+    background-color: var(--panel-dark) !important;
+    border: 1px solid var(--border) !important;
     color: var(--text) !important;
-    box-shadow: 0 0 8px rgba(0, 255, 204, 0.18);
+    border-radius: 2px !important;
+}
+
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--crimson-light) !important;
 }
 
 section[data-testid="stSidebar"] div[data-baseweb="select"] span,
@@ -367,221 +283,200 @@ section[data-testid="stSidebar"] div[data-baseweb="select"] div {
 }
 
 section[data-testid="stSidebar"] hr {
-    border-color: rgba(255, 0, 255, 0.35);
+    border-color: var(--border);
 }
 
 section[data-testid="stSidebar"] div[data-testid="stMetric"] {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 0, 255, 0.55);
-    box-shadow: 0 0 12px rgba(255, 0, 255, 0.20);
+    background: var(--panel-dark);
+    border-color: var(--border);
+    border-top-color: var(--crimson);
+}
+
+div[data-testid="stSlider"] [role="slider"] {
+    background-color: var(--crimson-light) !important;
+    border-color: var(--crimson-light) !important;
+    box-shadow: none !important;
+}
+
+div[data-testid="stSlider"] [data-baseweb="slider"] div[role="slider"] {
+    background-color: var(--crimson-light) !important;
+    border-color: var(--crimson-light) !important;
+}
+
+input[type="checkbox"] {
+    accent-color: var(--crimson);
 }
 
 div[data-testid="stFileUploader"] {
-    position: relative;
-    overflow: hidden;
-    background: rgba(31, 40, 51, 0.65);
-    border: 2px dashed var(--neon-pink);
-    border-radius: 14px;
+    background: var(--panel-dark);
+    border: 1px dashed var(--border);
+    border-radius: 3px;
     padding: 1rem;
-    animation: uploaderPulse 3s ease-in-out infinite;
-}
-
-div[data-testid="stFileUploader"]::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: -8%;
-    width: 100%;
-    height: 2px;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent, #00FFCC, #FF00FF, transparent);
-    box-shadow:
-        0 0 14px #00FFCC,
-        0 0 28px rgba(255, 0, 255, 0.65);
-    animation: laserScan 3.4s linear infinite;
 }
 
 div[data-testid="stFileUploader"]:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 0 26px rgba(255, 0, 255, 0.45),
-        0 0 52px rgba(0, 255, 204, 0.18),
-        inset 0 0 32px rgba(0, 255, 204, 0.08);
+    border-color: var(--crimson-light);
+    background: #241A17;
 }
 
 div[data-testid="stFileUploader"] > label,
 div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzoneInstructions"] span,
 div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzoneInstructions"] small {
-    color: var(--text) !important;
+    color: var(--text-soft) !important;
 }
 
 .stButton > button,
 div[data-testid="stDownloadButton"] > button,
 div[data-testid="stFileUploader"] button {
-    background: transparent !important;
-    color: var(--neon-cyan) !important;
-    border: 1px solid var(--neon-cyan) !important;
-    border-radius: 8px !important;
-    font-family: 'Orbitron', sans-serif !important;
-    font-size: 0.78rem !important;
-    letter-spacing: 0.06em;
-    box-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
-    transition: all 0.4s ease-in-out !important;
+    background: var(--crimson) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--crimson) !important;
+    border-radius: 2px !important;
+    font-family: 'Cinzel', Georgia, serif !important;
+    font-size: 0.68rem !important;
+    letter-spacing: 0.08em;
+    box-shadow: none !important;
+    transition: all 0.3s ease-in-out !important;
 }
 
 .stButton > button:hover,
 div[data-testid="stDownloadButton"] > button:hover,
 div[data-testid="stFileUploader"] button:hover {
-    background: var(--neon-cyan) !important;
-    color: #0B0C10 !important;
-    border-color: var(--neon-cyan) !important;
-    box-shadow:
-        0 0 24px rgba(0, 255, 204, 0.90),
-        0 0 48px rgba(0, 255, 204, 0.40);
-    transform: translateY(-2px) scale(1.02);
+    background: var(--crimson-light) !important;
+    border-color: var(--crimson-light) !important;
+    color: #F2ECE4 !important;
+    transform: translateY(-1px);
 }
 
 div[data-testid="stDataFrame"] {
-    border: 1px solid rgba(0, 255, 204, 0.40);
-    border-radius: 12px;
-    box-shadow: 0 0 16px rgba(0, 255, 204, 0.18);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
 div[data-testid="stDataFrame"]:hover {
-    border-color: var(--neon-pink);
-    box-shadow:
-        0 0 22px rgba(255, 0, 255, 0.35),
-        0 0 44px rgba(0, 255, 204, 0.12);
+    border-color: #5A4840;
 }
 
 div[data-testid="stDataFrame"] [role="row"] {
-    transition: all 0.4s ease-in-out !important;
+    transition: all 0.3s ease-in-out !important;
 }
 
 div[data-testid="stDataFrame"] [role="row"]:hover {
-    background: rgba(0, 255, 204, 0.12) !important;
-    box-shadow:
-        inset 0 0 18px rgba(0, 255, 204, 0.30),
-        0 0 14px rgba(0, 255, 204, 0.25) !important;
+    background: rgba(139, 28, 42, 0.18) !important;
 }
 
 div[data-testid="stPlotlyChart"] {
-    border: 1px solid rgba(255, 0, 255, 0.35);
-    border-radius: 14px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
     padding: 0.4rem;
-    background: rgba(15, 20, 26, 0.40);
-    box-shadow: 0 0 18px rgba(255, 0, 255, 0.14);
+    background: rgba(43, 33, 29, 0.35);
 }
 
 div[data-testid="stPlotlyChart"]:hover {
-    transform: translateY(-3px);
-    border-color: var(--neon-cyan);
-    box-shadow:
-        0 0 24px rgba(0, 255, 204, 0.35),
-        0 0 48px rgba(255, 0, 255, 0.14);
+    border-color: #5A4840;
+    background: rgba(43, 33, 29, 0.55);
 }
 
 div[data-testid="stExpander"] details {
-    background: rgba(31, 40, 51, 0.45);
-    border: 1px solid rgba(0, 255, 204, 0.35);
-    border-radius: 12px;
-    box-shadow: 0 0 12px rgba(0, 255, 204, 0.12);
+    background: rgba(43, 33, 29, 0.45);
+    border: 1px solid var(--border);
+    border-radius: 3px;
 }
 
 div[data-testid="stExpander"] details:hover {
-    border-color: var(--neon-pink);
-    box-shadow: 0 0 18px rgba(255, 0, 255, 0.25);
+    border-color: #5A4840;
 }
 
 div[data-testid="stAlert"] {
-    background: rgba(31, 40, 51, 0.94) !important;
-    border: 1px solid rgba(255, 0, 255, 0.60) !important;
-    border-radius: 12px;
-    color: var(--text) !important;
-    box-shadow: 0 0 16px rgba(255, 0, 255, 0.20);
+    background: var(--panel) !important;
+    border: 1px solid var(--border) !important;
+    border-left: 3px solid var(--crimson) !important;
+    border-radius: 2px;
+    color: var(--text-soft) !important;
 }
 
 .insight-card {
-    background: linear-gradient(145deg, rgba(16, 22, 29, 0.95), rgba(31, 40, 51, 0.92));
-    border: 1px solid var(--neon-pink);
-    border-left: 5px solid var(--neon-cyan);
-    border-radius: 14px;
-    padding: 1.2rem 1.35rem;
-    box-shadow:
-        0 0 16px rgba(255, 0, 255, 0.25),
-        inset 0 0 26px rgba(0, 255, 204, 0.04);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--crimson);
+    border-radius: 3px;
+    padding: 1.25rem 1.4rem;
     margin-bottom: 1rem;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
 .insight-card:hover {
-    transform: translateY(-3px);
-    box-shadow:
-        0 0 24px rgba(255, 0, 255, 0.45),
-        0 0 48px rgba(0, 255, 204, 0.15);
+    border-color: #5A4840;
+    border-left-color: var(--crimson-light);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .insight-card h4 {
-    margin: 0 0 0.55rem 0;
-    font-size: 0.95rem;
-    color: var(--neon-cyan) !important;
-    text-shadow: 0 0 8px rgba(0, 255, 204, 0.65);
+    margin: 0 0 0.6rem 0;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    color: var(--text) !important;
 }
 
 .insight-card p {
-    margin: 0.28rem 0;
-    color: #B8C2CC;
-    font-size: 0.92rem;
+    margin: 0.3rem 0;
+    color: var(--text-soft);
+    font-size: 1rem;
     line-height: 1.55;
 }
 
 .insight-card strong {
-    color: #FFFFFF;
+    color: var(--text);
+    font-weight: 600;
 }
 
 .empty-card {
-    background: linear-gradient(160deg, rgba(16, 22, 29, 0.95), rgba(31, 40, 51, 0.92));
-    border: 1px solid rgba(0, 255, 204, 0.45);
-    border-radius: 14px;
-    padding: 1.25rem 1.35rem;
-    min-height: 158px;
-    box-shadow: 0 0 14px rgba(0, 255, 204, 0.14);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--crimson);
+    border-radius: 3px;
+    padding: 1.3rem 1.4rem;
+    min-height: 160px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
 .empty-card:hover {
-    transform: translateY(-4px) scale(1.015);
-    border-color: var(--neon-pink);
-    box-shadow:
-        0 0 24px rgba(255, 0, 255, 0.40),
-        0 0 40px rgba(0, 255, 204, 0.12);
+    transform: translateY(-3px);
+    border-color: #5A4840;
+    border-top-color: var(--crimson-light);
+    background: #332720;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
 .empty-card .step {
-    color: var(--neon-pink);
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
+    color: var(--crimson-light);
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(255, 0, 255, 0.75);
 }
 
 .empty-card h4 {
-    margin: 0.5rem 0 0.35rem 0;
-    font-size: 0.98rem;
+    margin: 0.55rem 0 0.4rem 0;
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
 }
 
 .empty-card p {
     margin: 0;
-    color: #9AA5B1;
-    font-size: 0.88rem;
+    color: var(--text-muted);
+    font-size: 0.98rem;
     line-height: 1.55;
 }
 
 .footer-note {
-    color: #5E6B77;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.68rem;
-    letter-spacing: 0.12em;
+    color: #6E5E54;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
     text-align: center;
     margin-top: 2rem;
 }
@@ -592,18 +487,20 @@ div[data-testid="stAlert"] {
 }
 
 ::-webkit-scrollbar-track {
-    background: #0B0C10;
+    background: var(--bg-deep);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #00FFCC, #FF00FF);
-    border-radius: 10px;
-    box-shadow: 0 0 10px rgba(0, 255, 204, 0.65);
+    background: var(--crimson);
+    border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #FF00FF, #00FFCC);
-    box-shadow: 0 0 14px rgba(255, 0, 255, 0.85);
+    background: var(--crimson-light);
+}
+
+a {
+    color: var(--crimson-light) !important;
 }
 </style>
 """
@@ -664,24 +561,22 @@ def score_transactions(
 
 
 def highlight_fraud_rows(row: pd.Series) -> list[str]:
-    """Paint flagged rows in neon red."""
+    """Paint flagged rows in muted crimson with beige text."""
     if row.get("Prediction") == "Fraud":
         return [
-            "background-color: #3A0A18; color: #FF6B8A; font-weight: 700;"
+            "background-color: #3D1217; color: #E0D8CD; font-weight: 600;"
         ] * len(row)
     return [""] * len(row)
 
 
 def status_banner(text: str, scanning: bool = False) -> str:
-    """Return the HTML for an animated system-status banner."""
+    """Return the HTML for an elegant system-status banner."""
     css_class = "status-banner scanning" if scanning else "status-banner"
-    return (
-        f'<div class="{css_class}"><span class="dot"></span>{text}</div>'
-    )
+    return f'<div class="{css_class}"><span class="dot"></span>{text}</div>'
 
 
 def render_donut_chart(normal_count: int, fraud_count: int) -> None:
-    """Render an animated, transparent neon donut chart."""
+    """Render an animated, transparent donut chart."""
     total = normal_count + fraud_count
     fig = go.Figure(
         go.Pie(
@@ -690,11 +585,11 @@ def render_donut_chart(normal_count: int, fraud_count: int) -> None:
             hole=0.58,
             sort=False,
             marker=dict(
-                colors=["#00FFCC", "#FF003C"],
-                line=dict(color="#0B0C10", width=3),
+                colors=["#C9BDB0", "#8B1C2A"],
+                line=dict(color="#140C0E", width=3),
             ),
             textinfo="label+percent",
-            textfont=dict(family="Rajdhani", size=14, color="#FFFFFF"),
+            textfont=dict(family="EB Garamond", size=15, color="#E0D8CD"),
             hovertemplate=(
                 "%{label}<br>%{value:,} transactions"
                 "<br>%{percent}<extra></extra>"
@@ -710,18 +605,18 @@ def render_donut_chart(normal_count: int, fraud_count: int) -> None:
         legend=dict(
             orientation="h",
             y=-0.08,
-            font=dict(family="Rajdhani", color="#C5C6C7", size=13),
+            font=dict(family="EB Garamond", color="#C9BDB0", size=14),
         ),
         annotations=[
             dict(
                 text=(
                     f"<b>{total:,}</b><br>"
-                    "<span style='font-size:11px;color:#9AA5B1'>SCANNED</span>"
+                    "<span style='font-size:12px;color:#A8988A'>SCANNED</span>"
                 ),
                 x=0.5,
                 y=0.5,
                 showarrow=False,
-                font=dict(family="Orbitron", size=18, color="#00FFCC"),
+                font=dict(family="Cinzel", size=18, color="#E0D8CD"),
             )
         ],
         transition_duration=1000,
@@ -735,7 +630,7 @@ def render_donut_chart(normal_count: int, fraud_count: int) -> None:
 
 
 def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
-    """Render a neon bar chart of the largest flagged transactions."""
+    """Render a muted crimson and dark grey bar chart of flagged amounts."""
     st.markdown("#### TOP FLAGGED AMOUNTS")
 
     if fraud_df.empty:
@@ -747,23 +642,27 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
             xref="paper",
             yref="paper",
             showarrow=False,
-            font=dict(family="Orbitron", size=14, color="#FF00FF"),
+            font=dict(family="Cinzel", size=13, color="#A8988A"),
         )
     else:
         top = fraud_df.nlargest(10, "Amount")
         labels = [f"#{index + 1}" for index in range(len(top))]
+        colors = [
+            "#8B1C2A" if index % 2 == 0 else "#3E322C"
+            for index in range(len(top))
+        ]
         fig = go.Figure(
             go.Bar(
                 x=labels,
                 y=top["Amount"],
                 customdata=top["Time"],
                 marker=dict(
-                    color="#FF003C",
-                    line=dict(color="#FF00FF", width=1.5),
+                    color=colors,
+                    line=dict(color="#6E5E54", width=1),
                 ),
                 text=[f"${value:,.0f}" for value in top["Amount"]],
                 textposition="outside",
-                textfont=dict(family="Rajdhani", size=12, color="#FF9BFF"),
+                textfont=dict(family="EB Garamond", size=13, color="#C9BDB0"),
                 hovertemplate=(
                     "Transaction %{x}<br>Time: %{customdata:,.0f}"
                     "<br>Amount: $%{y:,.2f}<extra></extra>"
@@ -776,19 +675,19 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
         plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=10, r=10, t=20, b=10),
         height=300,
-        font=dict(family="Rajdhani", color="#C5C6C7"),
+        font=dict(family="EB Garamond", color="#C9BDB0"),
         xaxis=dict(
             showgrid=False,
             title="Flagged transaction rank",
-            title_font=dict(family="Rajdhani", size=12),
-            tickfont=dict(color="#9AA5B1"),
+            title_font=dict(family="EB Garamond", size=13),
+            tickfont=dict(color="#A8988A"),
         ),
         yaxis=dict(
-            gridcolor="rgba(0,255,204,0.12)",
-            zerolinecolor="rgba(0,255,204,0.30)",
-            tickfont=dict(color="#9AA5B1"),
+            gridcolor="rgba(201,189,176,0.10)",
+            zerolinecolor="rgba(201,189,176,0.25)",
+            tickfont=dict(color="#A8988A"),
             title="Amount (USD)",
-            title_font=dict(family="Rajdhani", size=12),
+            title_font=dict(family="EB Garamond", size=13),
         ),
         transition_duration=1000,
     )
@@ -801,22 +700,22 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
 
 
 def render_hero() -> None:
-    """Render the cyberpunk page header."""
+    """Render the moody gothic page header."""
     st.markdown(
         """
         <div class="hero">
-            <div class="kicker">TechLine Bank // Fraud Intelligence Unit</div>
+            <div class="kicker">TechLine Bank &middot; Fraud Intelligence Archive</div>
             <h1>AI Fraud Detection System - TechLine Bank</h1>
             <p>
-                Upload a transaction export and let the Random Forest engine rank
-                every record by fraud probability. Neon alerts highlight suspicious
-                activity, while live controls let analysts tune the risk threshold
-                without retraining the model.
+                Upload a transaction ledger and let the Random Forest engine rank
+                every record by fraud probability. Suspicious activity is marked
+                in crimson, while live controls let analysts adjust the risk
+                threshold without retraining the model.
             </p>
             <div class="pill-row">
                 <span class="pill">Random Forest</span>
                 <span class="pill">Class-weighted AI</span>
-                <span class="pill">Neon Risk Engine</span>
+                <span class="pill">Risk Archive</span>
                 <span class="pill">Batch CSV Scoring</span>
             </div>
         </div>
@@ -840,14 +739,14 @@ def render_empty_state() -> None:
         (
             "Step 02",
             "Upload the batch",
-            "Drop the file into the neon uplink below. Rows are validated before "
+            "Place the file in the uploader below. Rows are validated before "
             "any prediction is made.",
         ),
         (
             "Step 03",
             "Review the alerts",
-            "Inspect the red-highlighted rows, tune the threshold, and export "
-            "flagged transactions for follow-up.",
+            "Inspect the crimson-highlighted rows, tune the threshold, and "
+            "export flagged transactions for follow-up.",
         ),
     ]
 
@@ -902,7 +801,7 @@ def main() -> None:
 
     status_slot = st.empty()
     status_slot.markdown(
-        status_banner("SYSTEM ONLINE // AWAITING TRANSACTION UPLINK"),
+        status_banner("SYSTEM ONLINE // AWAITING TRANSACTION LEDGER"),
         unsafe_allow_html=True,
     )
 
@@ -910,7 +809,7 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown("### TECHLINE // OPS")
-        st.caption("NEON FRAUD CONTROL PANEL")
+        st.caption("FRAUD CONTROL PANEL")
 
         threshold = st.slider(
             "DECISION THRESHOLD",
@@ -1014,14 +913,6 @@ def main() -> None:
     if cached_scores and "scored" in st.session_state:
         scored = st.session_state["scored"]
     else:
-        status_slot.markdown(
-            status_banner(
-                "SCANNING TRANSACTIONS // DECRYPTING RISK SIGNALS",
-                scanning=True,
-            ),
-            unsafe_allow_html=True,
-        )
-
         try:
             df = read_csv_bytes(uploaded_file.getvalue())
         except pd.errors.EmptyDataError:
@@ -1068,6 +959,14 @@ def main() -> None:
             )
             st.stop()
 
+        status_slot.markdown(
+            status_banner(
+                "SCANNING TRANSACTIONS // CONSULTING THE RISK ARCHIVE",
+                scanning=True,
+            ),
+            unsafe_allow_html=True,
+        )
+
         try:
             with st.spinner("SCORING TRANSACTIONS WITH THE RANDOM FOREST ENGINE ..."):
                 scored = score_transactions(
@@ -1112,9 +1011,7 @@ def main() -> None:
     )
 
     status_slot.markdown(
-        status_banner(
-            f"SYSTEM ONLINE // {fraud_count:,} THREAT(S) FLAGGED"
-        ),
+        status_banner(f"SYSTEM ONLINE // {fraud_count:,} THREAT(S) FLAGGED"),
         unsafe_allow_html=True,
     )
 
@@ -1250,7 +1147,7 @@ def main() -> None:
         shown = len(visible)
         st.caption(
             f"Showing {shown:,} of {len(view):,} row(s). Rows are sorted by "
-            "fraud probability; flagged transactions glow red."
+            "fraud probability; flagged transactions are marked in crimson."
         )
 
         csv_bytes = fraud_df.to_csv(index=False).encode("utf-8")
