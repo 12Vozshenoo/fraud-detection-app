@@ -29,9 +29,6 @@ METADATA_PATH = BASE_DIR / "model_metadata.json"
 FALLBACK_FEATURES = ["Time", "Amount", *[f"V{i}" for i in range(1, 29)]]
 DEFAULT_THRESHOLD = 0.5
 MAX_TABLE_ROWS = 1000
-MAX_CSV_ROWS = 15000
-SAMPLE_MODE = "Sample (Fast, 15k rows)"
-FULL_MODE = "Full Dataset (All rows)"
 
 CUSTOM_CSS = """
 <style>
@@ -521,11 +518,29 @@ div[data-testid="stExpander"] details:hover {
     border-color: var(--text);
 }
 
-div[data-testid="stAlert"] {
-    background: rgba(34, 24, 26, 0.96) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 12px;
-    color: var(--text) !important;
+div[data-testid="stNotification"],
+div[data-testid="stAlert"],
+div[data-testid="stAlertContainer"],
+div[data-baseweb="notification"] {
+    background: #2B211D !important;
+    border: 1px solid #4A3B36 !important;
+    border-radius: 8px !important;
+    color: #F0EDE6 !important;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+div[data-testid="stNotification"] *,
+div[data-testid="stAlert"] *,
+div[data-testid="stAlertContainer"] *,
+div[data-baseweb="notification"] * {
+    color: #F0EDE6 !important;
+}
+
+div[data-testid="stNotification"] svg,
+div[data-testid="stAlert"] svg,
+div[data-testid="stAlertContainer"] svg,
+div[data-baseweb="notification"] svg {
+    fill: #F0EDE6 !important;
 }
 
 .insight-card {
@@ -696,12 +711,12 @@ def load_metadata(metadata_mtime: float) -> dict:
 
 
 @st.cache_data(show_spinner=False)
-def read_csv_bytes(raw: bytes, nrows: int | None = MAX_CSV_ROWS) -> pd.DataFrame:
-    """Read a CSV upload, optionally capping the number of rows."""
+def read_csv_bytes(raw: bytes) -> pd.DataFrame:
+    """Read a CSV upload, retrying with Latin-1 if needed."""
     try:
-        return pd.read_csv(io.BytesIO(raw), nrows=nrows)
+        return pd.read_csv(io.BytesIO(raw))
     except UnicodeDecodeError:
-        return pd.read_csv(io.BytesIO(raw), encoding="latin-1", nrows=nrows)
+        return pd.read_csv(io.BytesIO(raw), encoding="latin-1")
 
 
 def score_transactions(
@@ -744,109 +759,72 @@ def status_banner(text: str, scanning: bool = False) -> str:
     return f'<div class="{css_class}"><span class="dot"></span>{text}</div>'
 
 
-def animate_counters(
-    total_slot,
-    fraud_slot,
-    total: int,
-    fraud_count: int,
-    duration: float = 1.5,
-) -> None:
-    """Count the Total and Fraud metrics up from zero."""
-    steps = 120
-    delay = duration / steps
-    for step in range(steps + 1):
-        fraction = step / steps
-        total_slot.metric("TOTAL TRANSACTIONS", f"{int(round(total * fraction)):,}")
-        fraud_slot.metric(
-            "FRAUDULENT TRANSACTIONS DETECTED",
-            f"{int(round(fraud_count * fraction)):,}",
-        )
-        if step < steps:
-            time.sleep(delay)
-
-
 def render_donut_chart(
     normal_count: int,
     fraud_count: int,
     amount_at_risk: float,
     total: int,
-    animate: bool = True,
 ) -> None:
-    """Render the animated, clickable Transaction Composition donut."""
-    chart_placeholder = st.empty()
+    """Render the clickable Transaction Composition donut chart once."""
+    if total <= 0:
+        st.info("No transactions are available to compose the chart.")
+        return
 
-    def build(values: list[int]) -> go.Figure:
-        normal_value, fraud_value = values
-        normal_hover = f"Normal Transactions: {normal_count:,}"
-        fraud_hover = (
-            "<b>CRITICAL: Fraud Detected</b><br>"
-            f"Transactions: {fraud_count:,}<br>"
-            f"Amount at Risk: ${amount_at_risk:,.2f}"
-        )
-        figure = go.Figure(
-            go.Pie(
-                labels=["Normal", "Fraud"],
-                values=[normal_value, fraud_value],
-                hole=0.55,
-                sort=False,
-                direction="clockwise",
-                marker=dict(
-                    colors=["#4A3B36", "#E53935"],
-                    line=dict(color="#140C0E", width=2),
-                ),
-                textinfo="label+percent",
-                textposition="outside",
-                textfont=dict(family="EB Garamond", size=14, color="#F0EDE6"),
-                customdata=[normal_hover, fraud_hover],
-                hovertemplate="%{customdata}<extra></extra>",
-                automargin=True,
-            )
-        )
-        figure.update_traces(
-            marker=dict(line=dict(color="#140C0E", width=2)),
-        )
-        figure.update_layout(
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            margin=dict(t=60, b=60, l=40, r=40),
-            height=430,
-            showlegend=True,
-            legend=dict(
-                orientation="h",
-                y=-0.2,
-                x=0.5,
-                xanchor="center",
-                font=dict(family="EB Garamond", color="#F0EDE6", size=13),
+    fraud_hover = (
+        "<b>CRITICAL: Fraud Detected</b><br>"
+        f"Transactions: {fraud_count:,}<br>"
+        f"Amount at Risk: ${amount_at_risk:,.2f}"
+    )
+    normal_hover = f"Normal Transactions: {normal_count:,}"
+
+    figure = go.Figure(
+        go.Pie(
+            labels=["Normal", "Fraud"],
+            values=[normal_count, fraud_count],
+            hole=0.55,
+            sort=False,
+            direction="clockwise",
+            pull=[0, 0.15],
+            marker=dict(
+                colors=["#4A3B36", "#E53935"],
+                line=dict(color="#140C0E", width=2),
             ),
-            annotations=[
-                dict(
-                    text=f"<b>SCANNED</b><br>{total:,}",
-                    x=0.5,
-                    y=0.5,
-                    showarrow=False,
-                    font=dict(family="Cinzel", size=15, color="#F0EDE6"),
-                )
-            ],
-            transition_duration=2000,
+            textinfo="label+percent",
+            textposition="outside",
+            textfont=dict(family="EB Garamond", size=14, color="#F0EDE6"),
+            customdata=[normal_hover, fraud_hover],
+            hovertemplate="%{customdata}<extra></extra>",
+            automargin=True,
         )
-        return figure
-
-    if animate:
-        for step in range(1, 11):
-            dummy_normal = int(normal_count * (step / 10))
-            dummy_fraud = int(fraud_count * (step / 10))
-            chart_placeholder.plotly_chart(
-                build([dummy_normal, dummy_fraud]),
-                use_container_width=True,
-                config={"displayModeBar": False},
-                key=f"fraud_donut_step_{step}",
+    )
+    figure.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(t=60, b=60, l=40, r=40),
+        height=430,
+        showlegend=True,
+        legend=dict(
+            orientation="h",
+            y=-0.18,
+            x=0.5,
+            xanchor="center",
+            font=dict(family="EB Garamond", color="#F0EDE6", size=13),
+        ),
+        annotations=[
+            dict(
+                text=f"<b>SCANNED</b><br>{total:,}",
+                x=0.5,
+                y=0.5,
+                showarrow=False,
+                font=dict(family="Cinzel", size=15, color="#F0EDE6"),
             )
-            time.sleep(0.1)
+        ],
+    )
 
     event = None
     try:
-        event = chart_placeholder.plotly_chart(
-            build([normal_count, fraud_count]),
+        event = st.plotly_chart(
+            figure,
             use_container_width=True,
             config={"displayModeBar": False},
             on_select="rerun",
@@ -854,14 +832,12 @@ def render_donut_chart(
             key="fraud_donut",
         )
     except TypeError:
-        event = chart_placeholder.plotly_chart(
-            build([normal_count, fraud_count]),
+        event = st.plotly_chart(
+            figure,
             use_container_width=True,
             config={"displayModeBar": False},
             key="fraud_donut",
         )
-
-    st.session_state["donut_animated"] = True
 
     selection = _field(event, "selection")
     points = _field(selection, "points", []) or []
@@ -937,7 +913,6 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
             title="Amount (USD)",
             title_font=dict(family="EB Garamond", size=12),
         ),
-        transition_duration=1000,
     )
     st.plotly_chart(
         fig,
@@ -1158,15 +1133,6 @@ def main() -> None:
         st.markdown("### TECHLINE // OPS")
         st.caption("GOTHIC FRAUD CONTROL PANEL")
 
-        processing_mode = st.radio(
-            "Processing Mode",
-            [SAMPLE_MODE, FULL_MODE],
-            help=(
-                "Sample mode reads the first 15,000 rows for speed. Full Dataset "
-                "mode processes every uploaded row and may be slower."
-            ),
-        )
-
         threshold = st.slider(
             "DECISION THRESHOLD",
             min_value=0.05,
@@ -1279,16 +1245,8 @@ def main() -> None:
         )
         return
 
-    if processing_mode == SAMPLE_MODE:
-        st.caption("Processing a sample of 15,000 rows.")
-    else:
-        st.warning(
-            "Processing full dataset. This may take a moment depending on file size."
-        )
-
     source_key = (
-        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:"
-        f"{scaler_mtime}:{processing_mode}"
+        f"{uploaded_file.name}:{uploaded_file.size}:{model_mtime}:{scaler_mtime}"
     )
     cached_scores = st.session_state.get("scored_key") == source_key
     invalid_count = st.session_state.get("invalid_count", 0)
@@ -1304,23 +1262,32 @@ def main() -> None:
             unsafe_allow_html=True,
         )
 
-        nrows = MAX_CSV_ROWS if processing_mode == SAMPLE_MODE else None
-
         try:
-            df = read_csv_bytes(uploaded_file.getvalue(), nrows=nrows)
+            df = read_csv_bytes(uploaded_file.getvalue())
         except pd.errors.EmptyDataError:
             st.error("The uploaded file is empty. Please select a valid CSV export.")
             st.stop()
         except Exception as exc:
             st.error(
-                f"The uploaded file could not be parsed as CSV (file may be too "
-                f"large or malformed): {exc}"
+                f"The uploaded file could not be parsed as CSV (file may be "
+                f"malformed): {exc}"
             )
             st.stop()
 
         if df.empty:
             st.error("The uploaded CSV contains a header but no transaction rows.")
             st.stop()
+
+        st.session_state["debug_rows_loaded"] = int(len(df))
+        if "Class" in df.columns:
+            class_series = pd.to_numeric(df["Class"], errors="coerce")
+            st.session_state["debug_has_class"] = True
+            st.session_state["debug_actual_fraud"] = int((class_series == 1).sum())
+            st.session_state["debug_actual_normal"] = int((class_series == 0).sum())
+        else:
+            st.session_state["debug_has_class"] = False
+            st.session_state["debug_actual_fraud"] = 0
+            st.session_state["debug_actual_normal"] = 0
 
         missing_columns = [
             column for column in feature_columns if column not in df.columns
@@ -1367,7 +1334,7 @@ def main() -> None:
             )
             progress_bar.progress(int(fraction * 100))
             if scan_step < scan_steps:
-                time.sleep(2.0 / scan_steps)
+                time.sleep(1.6 / scan_steps)
         progress_text.empty()
         progress_bar.empty()
 
@@ -1390,8 +1357,6 @@ def main() -> None:
         st.session_state["scored"] = scored
         st.session_state["scored_key"] = source_key
         st.session_state["invalid_count"] = invalid_count
-        st.session_state["donut_animated"] = False
-        st.session_state.pop("counter_token", None)
         st.session_state["chart_filter"] = None
         st.session_state["chart_sig"] = None
         st.session_state["chart_ignore"] = None
@@ -1411,19 +1376,42 @@ def main() -> None:
 
     y_pred = (scored["Prediction"] == "Fraud").astype(int).to_numpy()
 
-    if "Class" in scored.columns:
-        class_values = pd.to_numeric(scored["Class"], errors="coerce")
-        if class_values.isin([0, 1]).any():
-            chart_fraud_count = int((class_values == 1).sum())
-            chart_normal_count = int((class_values == 0).sum())
-        else:
-            chart_fraud_count = int((y_pred == 1).sum())
-            chart_normal_count = int((y_pred == 0).sum())
+    has_class_column = "Class" in scored.columns
+    class_values = (
+        pd.to_numeric(scored["Class"], errors="coerce")
+        if has_class_column
+        else pd.Series(dtype=float)
+    )
+    has_class_truth = has_class_column and bool(class_values.isin([0, 1]).any())
+
+    if has_class_truth:
+        chart_fraud_count = int((class_values == 1).sum())
+        chart_normal_count = int((class_values == 0).sum())
     else:
         chart_fraud_count = int((y_pred == 1).sum())
         chart_normal_count = int((y_pred == 0).sum())
 
     chart_total = chart_fraud_count + chart_normal_count
+
+    with st.expander("🔍 Debug: Data Verification", expanded=True):
+        rows_loaded = int(st.session_state.get("debug_rows_loaded", len(scored)))
+        st.write(f"Total rows loaded: {rows_loaded:,}")
+        debug_has_class = bool(
+            st.session_state.get("debug_has_class", has_class_column)
+        )
+        if debug_has_class:
+            st.write(
+                "Actual Fraud in file (Class == 1): "
+                f"{int(st.session_state.get('debug_actual_fraud', 0)):,}"
+            )
+            st.write(
+                "Actual Normal in file (Class == 0): "
+                f"{int(st.session_state.get('debug_actual_normal', 0)):,}"
+            )
+        else:
+            st.write("No Class column")
+        st.write(f"Model Predicted Fraud: {int((y_pred == 1).sum()):,}")
+        st.write(f"Model Predicted Normal: {int((y_pred == 0).sum()):,}")
 
     total = len(scored)
     fraud_df = scored.loc[scored["Prediction"] == "Fraud"]
@@ -1445,6 +1433,64 @@ def main() -> None:
         f"SCORED {total:,} TRANSACTION(S) // "
         f"THRESHOLD {threshold:.0%}"
     )
+
+    chart_column, insight_column = st.columns([1, 1.35])
+
+    with chart_column:
+        donut_title = (
+            "GROUND TRUTH COMPOSITION"
+            if has_class_truth
+            else "MODEL PREDICTION COMPOSITION"
+        )
+        st.markdown(f"#### {donut_title}")
+        render_donut_chart(
+            normal_count=chart_normal_count,
+            fraud_count=chart_fraud_count,
+            amount_at_risk=amount_flagged,
+            total=chart_total,
+        )
+        if st.session_state.get("chart_filter"):
+            st.caption(
+                f"Donut drill-down active: showing only "
+                f"**{st.session_state['chart_filter']}** transactions."
+            )
+
+    with insight_column:
+        st.markdown("#### SCREENING SUMMARY")
+
+        if fraud_count:
+            top_probability = float(scored.iloc[0]["Fraud Probability"])
+            recommendation = (
+                "Prioritise the highest-probability alerts for manual review "
+                "before settlement. Lowering the threshold surfaces more "
+                "suspicious cases but increases analyst workload."
+            )
+        else:
+            top_probability = 0.0
+            recommendation = (
+                "No transactions crossed the current threshold. If the batch is "
+                "expected to contain fraud, lower the threshold or validate the "
+                "input data."
+            )
+
+        st.markdown(
+            f"""
+            <div class="insight-card reveal-on-scroll">
+                <h4>BATCH RISK OVERVIEW</h4>
+                <p><strong>{fraud_count:,}</strong> of <strong>{total:,}</strong>
+                transactions are flagged as fraudulent
+                (<strong>{fraud_rate:.2f}%</strong>).</p>
+                <p>Highest fraud probability in the batch:
+                <strong>{top_probability:.2%}</strong>.</p>
+                <p>Amount flagged as fraud:
+                <strong>${amount_flagged:,.2f}</strong>.</p>
+                <p>{recommendation}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    render_flagged_amounts(fraud_df)
 
     if "Class" in scored.columns:
         truth = pd.to_numeric(scored["Class"], errors="coerce")
@@ -1506,73 +1552,11 @@ def main() -> None:
         mime=report_mime,
     )
 
-    chart_column, insight_column = st.columns([1, 1.35])
-
-    with chart_column:
-        st.markdown("#### TRANSACTION COMPOSITION")
-        render_donut_chart(
-            normal_count=chart_normal_count,
-            fraud_count=chart_fraud_count,
-            amount_at_risk=amount_flagged,
-            total=chart_total,
-            animate=not st.session_state.get("donut_animated", False),
-        )
-        if st.session_state.get("chart_filter"):
-            st.caption(
-                f"Donut drill-down active: showing only "
-                f"**{st.session_state['chart_filter']}** transactions."
-            )
-
-    with insight_column:
-        st.markdown("#### SCREENING SUMMARY")
-
-        if fraud_count:
-            top_probability = float(scored.iloc[0]["Fraud Probability"])
-            recommendation = (
-                "Prioritise the highest-probability alerts for manual review "
-                "before settlement. Lowering the threshold surfaces more "
-                "suspicious cases but increases analyst workload."
-            )
-        else:
-            top_probability = 0.0
-            recommendation = (
-                "No transactions crossed the current threshold. If the batch is "
-                "expected to contain fraud, lower the threshold or validate the "
-                "input data."
-            )
-
-        st.markdown(
-            f"""
-            <div class="insight-card reveal-on-scroll">
-                <h4>BATCH RISK OVERVIEW</h4>
-                <p><strong>{fraud_count:,}</strong> of <strong>{total:,}</strong>
-                transactions are flagged as fraudulent
-                (<strong>{fraud_rate:.2f}%</strong>).</p>
-                <p>Highest fraud probability in the batch:
-                <strong>{top_probability:.2%}</strong>.</p>
-                <p>Amount flagged as fraud:
-                <strong>${amount_flagged:,.2f}</strong>.</p>
-                <p>{recommendation}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        render_flagged_amounts(fraud_df)
-
-    counter_token = f"counters::{source_key}"
+    st.markdown("### NUMERICAL METRICS")
     metric_columns = st.columns(3)
-    total_slot = metric_columns[0].empty()
-    fraud_slot = metric_columns[1].empty()
+    metric_columns[0].metric("TOTAL TRANSACTIONS", f"{total:,}")
+    metric_columns[1].metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
     metric_columns[2].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
-
-    if st.session_state.get("counter_token") == counter_token:
-        total_slot.metric("TOTAL TRANSACTIONS", f"{total:,}")
-        fraud_slot.metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
-    else:
-        time.sleep(1.5)
-        animate_counters(total_slot, fraud_slot, total, fraud_count)
-        st.session_state["counter_token"] = counter_token
 
     if simulate_clicked:
         st.markdown("### LIVE STREAM SIMULATION")
@@ -1666,11 +1650,14 @@ def main() -> None:
 
         if total_view > MAX_TABLE_ROWS:
             st.caption(
-                f"Showing first {MAX_TABLE_ROWS:,} rows out of {total:,} "
+                f"Showing first {MAX_TABLE_ROWS:,} rows out of {total_view:,} "
                 "transactions."
             )
             display = view.head(MAX_TABLE_ROWS)
         else:
+            st.caption(
+                f"Showing {len(view):,} row(s) out of {total_view:,} transactions."
+            )
             display = view
 
         lead_columns = [
@@ -1713,8 +1700,8 @@ def main() -> None:
 
         shown = len(display)
         st.caption(
-            f"Displaying {shown:,} row(s). Rows are sorted by fraud probability; "
-            "flagged transactions glow crimson. Click a row to inspect it."
+            f"Rows are sorted by fraud probability; flagged transactions are "
+            f"highlighted in crimson. Click a row to inspect it ({shown:,} shown)."
         )
 
         picker_options = [None] + list(range(len(display)))
@@ -1758,14 +1745,14 @@ def main() -> None:
                 )
             else:
                 y_true = truth.loc[truth_mask].astype(int)
-                y_pred = (
+                y_pred_truth = (
                     scored.loc[truth_mask, "Prediction"] == "Fraud"
                 ).astype(int)
 
-                precision = precision_score(y_true, y_pred, zero_division=0)
-                recall = recall_score(y_true, y_pred, zero_division=0)
-                f1 = f1_score(y_true, y_pred, zero_division=0)
-                matrix = confusion_matrix(y_true, y_pred, labels=[0, 1])
+                precision = precision_score(y_true, y_pred_truth, zero_division=0)
+                recall = recall_score(y_true, y_pred_truth, zero_division=0)
+                f1 = f1_score(y_true, y_pred_truth, zero_division=0)
+                matrix = confusion_matrix(y_true, y_pred_truth, labels=[0, 1])
 
                 cols = st.columns(3)
                 cols[0].metric("PRECISION", f"{precision:.3f}")
