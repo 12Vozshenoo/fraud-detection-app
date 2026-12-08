@@ -1,3 +1,4 @@
+```python
 """Streamlit web interface for the TechLine Bank fraud detection system."""
 
 from __future__ import annotations
@@ -38,13 +39,12 @@ CUSTOM_CSS = """
     --bg: #140C0E;
     --panel: #22181A;
     --panel-2: #2A1E20;
-    --border: #4A3B36;
-    --text: #F5F0E6;
-    --muted: #B3A294;
-    --copper: #B87333;
-    --copper-light: #D99A5B;
-    --gold: #C9A227;
+    --border: #4A4A4A;
+    --border-soft: #3A3A3A;
+    --text: #F0EDE6;
+    --muted: #A9A29A;
     --crimson: #E53935;
+    --crimson-dark: #D32F2F;
 }
 
 @keyframes gradientFlow {
@@ -60,14 +60,12 @@ CUSTOM_CSS = """
 
 @keyframes uploaderPulse {
     0%, 100% {
-        border-color: var(--copper);
-        box-shadow: 0 0 14px rgba(184, 115, 51, 0.35),
-                    inset 0 0 24px rgba(184, 115, 51, 0.08);
+        border-color: var(--border);
+        box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
     }
     50% {
-        border-color: var(--gold);
-        box-shadow: 0 0 26px rgba(201, 162, 39, 0.45),
-                    inset 0 0 30px rgba(201, 162, 39, 0.10);
+        border-color: var(--text);
+        box-shadow: 0 0 22px rgba(240, 237, 230, 0.12);
     }
 }
 
@@ -89,14 +87,15 @@ CUSTOM_CSS = """
     }
 }
 
-@keyframes statusPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.72; }
-}
-
-@keyframes cardGlow {
-    0%, 100% { box-shadow: 0 0 14px rgba(184, 115, 51, 0.28); }
-    50% { box-shadow: 0 0 26px rgba(201, 162, 39, 0.32); }
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 html, body, [class*="css"] {
@@ -106,8 +105,8 @@ html, body, [class*="css"] {
 .stApp {
     background-color: var(--bg);
     background-image:
-        radial-gradient(circle at 12% 0%, rgba(184, 115, 51, 0.10), transparent 45%),
-        radial-gradient(circle at 88% 100%, rgba(229, 57, 53, 0.08), transparent 45%),
+        radial-gradient(circle at 12% 0%, rgba(240, 237, 230, 0.04), transparent 45%),
+        radial-gradient(circle at 88% 100%, rgba(229, 57, 53, 0.06), transparent 45%),
         linear-gradient(-45deg, #140C0E, #1B1012, #140C0E, #1A0F11);
     background-size: 100% 100%, 100% 100%, 400% 400%;
     animation: gradientFlow 28s ease infinite;
@@ -121,8 +120,8 @@ html, body, [class*="css"] {
     pointer-events: none;
     z-index: 0;
     background-image:
-        linear-gradient(rgba(184, 115, 51, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(184, 115, 51, 0.05) 1px, transparent 1px);
+        linear-gradient(rgba(240, 237, 230, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(240, 237, 230, 0.035) 1px, transparent 1px);
     background-size: 48px 48px;
     animation: gridDrift 18s linear infinite;
     -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 85%);
@@ -144,10 +143,8 @@ html, body, [class*="css"] {
 
 h1, h2, h3, h4, h5, h6 {
     font-family: 'Cinzel', serif !important;
-    color: #FFFFFF !important;
+    color: #F0EDE6 !important;
     letter-spacing: 0.04em;
-    text-shadow: 0 0 14px rgba(184, 115, 51, 0.45),
-                 0 0 30px rgba(229, 57, 53, 0.18);
 }
 
 [data-testid="stMarkdownContainer"] p,
@@ -163,6 +160,34 @@ button, [role="button"], input, select,
     transition: all 0.4s ease-in-out !important;
 }
 
+.reveal-on-scroll,
+.hero,
+.insight-card,
+.empty-card,
+.terminal,
+div[data-testid="stMetric"],
+div[data-testid="stPlotlyChart"],
+div[data-testid="stDataFrame"],
+div[data-testid="stExpander"] {
+    animation: fadeUp 0.9s ease-out both;
+}
+
+@supports (animation-timeline: view()) {
+    .reveal-on-scroll,
+    .hero,
+    .insight-card,
+    .empty-card,
+    .terminal,
+    div[data-testid="stMetric"],
+    div[data-testid="stPlotlyChart"],
+    div[data-testid="stDataFrame"],
+    div[data-testid="stExpander"] {
+        animation: fadeUp 1s ease-out both;
+        animation-timeline: view();
+        animation-range: entry 10% cover 30%;
+    }
+}
+
 .hero {
     position: relative;
     background: linear-gradient(125deg, rgba(34, 24, 26, 0.98), rgba(42, 30, 32, 0.94), rgba(26, 16, 18, 0.96));
@@ -172,18 +197,15 @@ button, [role="button"], input, select,
     margin-bottom: 1.2rem;
     overflow: hidden;
     box-shadow:
-        0 0 18px rgba(184, 115, 51, 0.28),
-        0 0 48px rgba(229, 57, 53, 0.12),
-        inset 0 0 50px rgba(201, 162, 39, 0.04);
-    animation: cardGlow 7s ease-in-out infinite;
+        0 0 18px rgba(0, 0, 0, 0.55),
+        inset 0 0 46px rgba(0, 0, 0, 0.35);
 }
 
 .hero:hover {
-    transform: translateY(-3px);
-    border-color: var(--copper);
+    border-color: var(--text);
     box-shadow:
-        0 0 28px rgba(184, 115, 51, 0.55),
-        0 0 62px rgba(201, 162, 39, 0.20);
+        0 0 24px rgba(240, 237, 230, 0.10),
+        0 0 52px rgba(229, 57, 53, 0.08);
 }
 
 .hero::after {
@@ -192,7 +214,7 @@ button, [role="button"], input, select,
     inset: 0;
     border-radius: 16px;
     pointer-events: none;
-    border: 1px solid rgba(201, 162, 39, 0.25);
+    border: 1px solid var(--border-soft);
     transform: translate(4px, 4px);
 }
 
@@ -201,8 +223,7 @@ button, [role="button"], input, select,
     letter-spacing: 0.28em;
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--copper-light);
-    text-shadow: 0 0 10px rgba(184, 115, 51, 0.7);
+    color: var(--muted);
     margin-bottom: 0.7rem;
 }
 
@@ -211,16 +232,13 @@ button, [role="button"], input, select,
     line-height: 1.22;
     margin: 0 0 0.7rem 0;
     font-weight: 900;
-    color: #FFFFFF !important;
-    text-shadow:
-        0 0 12px rgba(184, 115, 51, 0.7),
-        0 0 32px rgba(229, 57, 53, 0.35);
+    color: #F0EDE6 !important;
 }
 
 .hero p {
     margin: 0;
     max-width: 820px;
-    color: #E7DFD2 !important;
+    color: #CFC9C0 !important;
     font-size: 1.02rem;
     line-height: 1.6;
 }
@@ -233,27 +251,25 @@ button, [role="button"], input, select,
 }
 
 .hero .pill {
-    background: rgba(184, 115, 51, 0.08);
-    border: 1px solid var(--copper);
-    color: var(--copper-light);
+    background: rgba(240, 237, 230, 0.03);
+    border: 1px solid var(--border);
+    color: var(--text);
     border-radius: 999px;
     padding: 0.28rem 0.8rem;
     font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.06em;
-    box-shadow: 0 0 10px rgba(184, 115, 51, 0.25);
     transition: all 0.4s ease-in-out;
 }
 
 .hero .pill:nth-child(even) {
-    border-color: var(--gold);
-    color: #E7C56A;
-    box-shadow: 0 0 10px rgba(201, 162, 39, 0.25);
+    border-color: var(--border-soft);
+    color: var(--text);
 }
 
 .hero .pill:hover {
     transform: translateY(-2px) scale(1.05);
-    box-shadow: 0 0 20px currentColor;
+    border-color: var(--text);
 }
 
 .status-banner {
@@ -262,14 +278,11 @@ button, [role="button"], input, select,
     font-size: 0.78rem;
     padding: 0.72rem 1rem;
     margin-bottom: 1rem;
-    border: 1px solid var(--copper);
+    border: 1px solid var(--border);
     border-radius: 9px;
-    color: var(--copper-light);
-    background: rgba(184, 115, 51, 0.06);
-    box-shadow:
-        0 0 18px rgba(184, 115, 51, 0.28),
-        inset 0 0 20px rgba(201, 162, 39, 0.05);
-    animation: statusPulse 2.6s ease-in-out infinite;
+    color: var(--text);
+    background: rgba(240, 237, 230, 0.03);
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
 }
 
 .status-banner .dot {
@@ -278,23 +291,21 @@ button, [role="button"], input, select,
     height: 9px;
     border-radius: 50%;
     background: #4CAF50;
-    box-shadow: 0 0 12px #4CAF50;
+    box-shadow: 0 0 10px #4CAF50;
     margin-right: 10px;
     animation: dotPulse 1.6s ease-in-out infinite;
 }
 
 .status-banner.scanning {
     border-color: var(--crimson);
-    color: #FF8B84;
+    color: #FF9A95;
     background: rgba(229, 57, 53, 0.06);
-    box-shadow:
-        0 0 20px rgba(229, 57, 53, 0.40),
-        inset 0 0 20px rgba(229, 57, 53, 0.08);
+    box-shadow: 0 0 16px rgba(229, 57, 53, 0.30);
 }
 
 .status-banner.scanning .dot {
     background: var(--crimson);
-    box-shadow: 0 0 12px var(--crimson);
+    box-shadow: 0 0 10px var(--crimson);
 }
 
 div[data-testid="stMetric"] {
@@ -303,17 +314,12 @@ div[data-testid="stMetric"] {
     border-radius: 14px;
     padding: 1rem 1.15rem;
     min-height: 118px;
-    box-shadow:
-        0 0 14px rgba(184, 115, 51, 0.22),
-        inset 0 0 20px rgba(201, 162, 39, 0.04);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
 div[data-testid="stMetric"]:hover {
-    transform: translateY(-4px) scale(1.01);
-    border-color: var(--copper);
-    box-shadow:
-        0 0 24px rgba(184, 115, 51, 0.45),
-        0 0 42px rgba(201, 162, 39, 0.16);
+    border-color: var(--text);
+    box-shadow: 0 0 20px rgba(240, 237, 230, 0.10);
 }
 
 div[data-testid="stMetricLabel"] p {
@@ -338,25 +344,21 @@ div[data-testid="stMetricLabel"] * {
 
 div[data-testid="stMetricValue"] {
     font-family: 'Cinzel', serif;
-    color: var(--gold) !important;
+    color: #F0EDE6 !important;
     font-weight: 700;
-    text-shadow: 0 0 14px rgba(201, 162, 39, 0.55);
 }
 
 section[data-testid="stSidebar"] {
     background: linear-gradient(180deg, rgba(20, 12, 14, 0.99), rgba(34, 24, 26, 0.98));
-    border-right: 1px solid rgba(184, 115, 51, 0.55);
-    box-shadow:
-        6px 0 30px rgba(184, 115, 51, 0.15),
-        inset -10px 0 40px rgba(229, 57, 53, 0.03);
+    border-right: 1px solid var(--border);
+    box-shadow: 6px 0 28px rgba(0, 0, 0, 0.5);
 }
 
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h1,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h4 {
-    color: var(--copper-light) !important;
-    text-shadow: 0 0 10px rgba(184, 115, 51, 0.55);
+    color: #F0EDE6 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
@@ -376,7 +378,6 @@ section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
     background-color: #1B1214 !important;
     border: 1px solid var(--border) !important;
     color: var(--text) !important;
-    box-shadow: 0 0 8px rgba(184, 115, 51, 0.15);
 }
 
 section[data-testid="stSidebar"] div[data-baseweb="select"] span,
@@ -385,20 +386,19 @@ section[data-testid="stSidebar"] div[data-baseweb="select"] div {
 }
 
 section[data-testid="stSidebar"] hr {
-    border-color: rgba(74, 59, 54, 0.9);
+    border-color: var(--border-soft);
 }
 
 section[data-testid="stSidebar"] div[data-testid="stMetric"] {
     background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(184, 115, 51, 0.45);
-    box-shadow: 0 0 12px rgba(184, 115, 51, 0.15);
+    border-color: var(--border);
 }
 
 div[data-testid="stFileUploader"] {
     position: relative;
     overflow: hidden;
     background: rgba(34, 24, 26, 0.75);
-    border: 2px dashed var(--copper);
+    border: 2px dashed var(--border);
     border-radius: 14px;
     padding: 1rem;
     animation: uploaderPulse 3.4s ease-in-out infinite;
@@ -412,19 +412,14 @@ div[data-testid="stFileUploader"]::after {
     width: 100%;
     height: 2px;
     pointer-events: none;
-    background: linear-gradient(90deg, transparent, #B87333, #E53935, transparent);
-    box-shadow:
-        0 0 14px #B87333,
-        0 0 28px rgba(229, 57, 53, 0.55);
+    background: linear-gradient(90deg, transparent, #6A6A6A, #4A4A4A, transparent);
+    box-shadow: 0 0 12px rgba(240, 237, 230, 0.25);
     animation: laserScan 3.6s linear infinite;
 }
 
 div[data-testid="stFileUploader"]:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 0 26px rgba(184, 115, 51, 0.45),
-        0 0 52px rgba(201, 162, 39, 0.16),
-        inset 0 0 32px rgba(184, 115, 51, 0.08);
+    border-color: var(--text);
+    box-shadow: 0 0 20px rgba(240, 237, 230, 0.10);
 }
 
 div[data-testid="stFileUploader"] > label,
@@ -437,37 +432,33 @@ div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzoneInstructio
 div[data-testid="stDownloadButton"] > button,
 div[data-testid="stFileUploader"] button {
     background: transparent !important;
-    color: var(--copper-light) !important;
-    border: 1px solid var(--copper) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
     border-radius: 8px !important;
     font-family: 'Cinzel', serif !important;
     font-size: 0.8rem !important;
     letter-spacing: 0.06em;
-    box-shadow: 0 0 12px rgba(184, 115, 51, 0.28);
     transition: all 0.4s ease-in-out !important;
 }
 
 .stButton > button:hover,
 div[data-testid="stDownloadButton"] > button:hover,
 div[data-testid="stFileUploader"] button:hover {
-    background: var(--copper) !important;
+    background: var(--text) !important;
     color: #140C0E !important;
-    border-color: var(--copper-light) !important;
-    box-shadow:
-        0 0 24px rgba(184, 115, 51, 0.85),
-        0 0 48px rgba(201, 162, 39, 0.35);
+    border-color: var(--text) !important;
     transform: translateY(-2px) scale(1.02);
 }
 
 div[data-testid="stSlider"] [role="slider"],
 div[data-baseweb="slider"] [role="slider"] {
-    background: var(--copper) !important;
-    border: 2px solid var(--text) !important;
-    box-shadow: 0 0 12px rgba(184, 115, 51, 0.9) !important;
+    background: var(--text) !important;
+    border: 2px solid #140C0E !important;
+    box-shadow: 0 0 8px rgba(240, 237, 230, 0.6) !important;
 }
 
 div[data-testid="stSlider"] div[data-baseweb="slider"] > div > div > div {
-    background: var(--copper) !important;
+    background: #6A6A6A !important;
 }
 
 div[data-testid="stNumberInput"] input,
@@ -479,26 +470,23 @@ div[data-testid="stTextInput"] input {
 
 div[data-testid="stNumberInput"] button {
     background: #1B1214 !important;
-    color: var(--copper-light) !important;
+    color: var(--text) !important;
     border-color: var(--border) !important;
 }
 
 div[data-testid="stProgress"] div[role="progressbar"] > div,
 div[data-testid="stProgress"] > div > div > div {
-    background: linear-gradient(90deg, var(--copper), var(--gold)) !important;
+    background: linear-gradient(90deg, #6A6A6A, #F0EDE6) !important;
 }
 
 div[data-testid="stDataFrame"] {
-    border: 1px solid rgba(184, 115, 51, 0.45);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: 0 0 16px rgba(184, 115, 51, 0.16);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
 div[data-testid="stDataFrame"]:hover {
-    border-color: var(--copper);
-    box-shadow:
-        0 0 22px rgba(184, 115, 51, 0.35),
-        0 0 44px rgba(201, 162, 39, 0.12);
+    border-color: var(--text);
 }
 
 div[data-testid="stDataFrame"] [role="row"] {
@@ -506,10 +494,7 @@ div[data-testid="stDataFrame"] [role="row"] {
 }
 
 div[data-testid="stDataFrame"] [role="row"]:hover {
-    background: rgba(184, 115, 51, 0.14) !important;
-    box-shadow:
-        inset 0 0 18px rgba(184, 115, 51, 0.28),
-        0 0 14px rgba(184, 115, 51, 0.22) !important;
+    background: rgba(240, 237, 230, 0.08) !important;
 }
 
 div[data-testid="stPlotlyChart"] {
@@ -517,27 +502,21 @@ div[data-testid="stPlotlyChart"] {
     border-radius: 14px;
     padding: 0.4rem;
     background: rgba(34, 24, 26, 0.55);
-    box-shadow: 0 0 18px rgba(184, 115, 51, 0.14);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
 div[data-testid="stPlotlyChart"]:hover {
-    transform: translateY(-3px);
-    border-color: var(--copper);
-    box-shadow:
-        0 0 24px rgba(184, 115, 51, 0.35),
-        0 0 48px rgba(229, 57, 53, 0.12);
+    border-color: var(--text);
 }
 
 div[data-testid="stExpander"] details {
     background: rgba(34, 24, 26, 0.65);
     border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: 0 0 12px rgba(184, 115, 51, 0.12);
 }
 
 div[data-testid="stExpander"] details:hover {
-    border-color: var(--copper);
-    box-shadow: 0 0 18px rgba(184, 115, 51, 0.25);
+    border-color: var(--text);
 }
 
 div[data-testid="stAlert"] {
@@ -545,38 +524,31 @@ div[data-testid="stAlert"] {
     border: 1px solid var(--border) !important;
     border-radius: 12px;
     color: var(--text) !important;
-    box-shadow: 0 0 16px rgba(184, 115, 51, 0.18);
 }
 
 .insight-card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-left: 5px solid var(--copper);
+    border-left: 5px solid var(--border-soft);
     border-radius: 14px;
     padding: 1.2rem 1.35rem;
-    box-shadow:
-        0 0 16px rgba(184, 115, 51, 0.25),
-        inset 0 0 26px rgba(201, 162, 39, 0.04);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
     margin-bottom: 1rem;
 }
 
 .insight-card:hover {
-    transform: translateY(-3px);
-    box-shadow:
-        0 0 24px rgba(184, 115, 51, 0.45),
-        0 0 48px rgba(201, 162, 39, 0.15);
+    border-left-color: var(--text);
 }
 
 .insight-card h4 {
     margin: 0 0 0.55rem 0;
     font-size: 0.98rem;
-    color: var(--copper-light) !important;
-    text-shadow: 0 0 8px rgba(184, 115, 51, 0.55);
+    color: #F0EDE6 !important;
 }
 
 .insight-card p {
     margin: 0.28rem 0;
-    color: #E7DFD2;
+    color: #CFC9C0;
     font-size: 0.96rem;
     line-height: 1.55;
 }
@@ -591,25 +563,20 @@ div[data-testid="stAlert"] {
     border-radius: 14px;
     padding: 1.25rem 1.35rem;
     min-height: 158px;
-    box-shadow: 0 0 14px rgba(184, 115, 51, 0.14);
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
 .empty-card:hover {
-    transform: translateY(-4px) scale(1.015);
-    border-color: var(--copper);
-    box-shadow:
-        0 0 24px rgba(184, 115, 51, 0.40),
-        0 0 40px rgba(201, 162, 39, 0.12);
+    border-color: var(--text);
 }
 
 .empty-card .step {
-    color: var(--copper-light);
+    color: var(--muted);
     font-family: 'Cinzel', serif;
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(184, 115, 51, 0.7);
 }
 
 .empty-card h4 {
@@ -634,20 +601,18 @@ div[data-testid="stAlert"] {
     border-radius: 10px;
     padding: 0.7rem 1rem;
     margin: 0.3rem 0;
-    box-shadow: 0 0 14px rgba(110, 125, 78, 0.25);
 }
 
 .stream-blocked {
     font-family: 'Cinzel', serif;
     font-size: 1rem;
     letter-spacing: 0.05em;
-    color: #FF8B84;
+    color: #FF9A95;
     background: rgba(229, 57, 53, 0.12);
     border: 1px solid var(--crimson);
     border-radius: 10px;
     padding: 0.7rem 1rem;
     margin: 0.3rem 0;
-    box-shadow: 0 0 18px rgba(229, 57, 53, 0.45);
 }
 
 .terminal {
@@ -659,15 +624,13 @@ div[data-testid="stAlert"] {
     font-size: 0.85rem;
     line-height: 1.8;
     color: #C9BFAE;
-    box-shadow:
-        inset 0 0 30px rgba(0, 0, 0, 0.85),
-        0 0 18px rgba(184, 115, 51, 0.15);
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.85);
     white-space: pre-wrap;
 }
 
-.terminal .t-system { color: #B87333; }
-.terminal .t-info { color: #D4C4B7; }
-.terminal .t-scan { color: #C9A227; }
+.terminal .t-system { color: #8C8C8C; }
+.terminal .t-info { color: #CFC9C0; }
+.terminal .t-scan { color: #F0EDE6; }
 .terminal .t-alert { color: #E53935; font-weight: 700; }
 .terminal .t-success { color: #7BB661; }
 
@@ -690,14 +653,12 @@ div[data-testid="stAlert"] {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #B87333, #E53935);
+    background: linear-gradient(180deg, #6A6A6A, #3A3A3A);
     border-radius: 10px;
-    box-shadow: 0 0 10px rgba(184, 115, 51, 0.55);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #E53935, #B87333);
-    box-shadow: 0 0 14px rgba(229, 57, 53, 0.75);
+    background: linear-gradient(180deg, #8A8A8A, #4A4A4A);
 }
 </style>
 """
@@ -831,7 +792,7 @@ def render_donut_chart(
                     line=dict(color="#140C0E", width=2),
                 ),
                 textinfo="label+percent",
-                textfont=dict(family="EB Garamond", size=15, color="#F5F0E6"),
+                textfont=dict(family="EB Garamond", size=15, color="#F0EDE6"),
                 customdata=[normal_hover, fraud_hover],
                 hovertemplate="%{customdata}<extra></extra>",
             )
@@ -850,7 +811,7 @@ def render_donut_chart(
                 y=-0.12,
                 x=0.5,
                 xanchor="center",
-                font=dict(family="EB Garamond", color="#F5F0E6", size=13),
+                font=dict(family="EB Garamond", color="#F0EDE6", size=13),
             ),
             annotations=[
                 dict(
@@ -858,10 +819,10 @@ def render_donut_chart(
                     x=0.5,
                     y=0.5,
                     showarrow=False,
-                    font=dict(family="Cinzel", size=18, color="#F5F0E6"),
+                    font=dict(family="Cinzel", size=18, color="#F0EDE6"),
                 )
             ],
-            transition_duration=1500,
+            transition_duration=2000,
         )
         return figure
 
@@ -937,11 +898,11 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
                 customdata=top["Time"],
                 marker=dict(
                     color="#E53935",
-                    line=dict(color="#B87333", width=1.5),
+                    line=dict(color="#4A4A4A", width=1.5),
                 ),
                 text=[f"${value:,.0f}" for value in top["Amount"]],
                 textposition="outside",
-                textfont=dict(family="EB Garamond", size=13, color="#F5F0E6"),
+                textfont=dict(family="EB Garamond", size=13, color="#F0EDE6"),
                 hovertemplate=(
                     "Transaction %{x}<br>Time: %{customdata:,.0f}"
                     "<br>Amount: $%{y:,.2f}<extra></extra>"
@@ -954,17 +915,17 @@ def render_flagged_amounts(fraud_df: pd.DataFrame) -> None:
         plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=10, r=10, t=20, b=10),
         height=300,
-        font=dict(family="EB Garamond", color="#F5F0E6"),
+        font=dict(family="EB Garamond", color="#F0EDE6"),
         xaxis=dict(
             showgrid=False,
             title="Flagged transaction rank",
             title_font=dict(family="EB Garamond", size=12),
-            tickfont=dict(color="#B3A294"),
+            tickfont=dict(color="#A9A29A"),
         ),
         yaxis=dict(
-            gridcolor="rgba(184,115,51,0.15)",
-            zerolinecolor="rgba(184,115,51,0.35)",
-            tickfont=dict(color="#B3A294"),
+            gridcolor="rgba(240,237,230,0.08)",
+            zerolinecolor="rgba(240,237,230,0.2)",
+            tickfont=dict(color="#A9A29A"),
             title="Amount (USD)",
             title_font=dict(family="EB Garamond", size=12),
         ),
@@ -982,14 +943,14 @@ def render_hero() -> None:
     """Render the gothic page header."""
     st.markdown(
         """
-        <div class="hero">
+        <div class="hero reveal-on-scroll">
             <div class="kicker">TechLine Bank // Fraud Intelligence Unit</div>
             <h1>AI Fraud Detection System - TechLine Bank</h1>
             <p>
                 Upload a transaction export and let the Random Forest engine rank
-                every record by fraud probability. Copper alerts highlight suspicious
-                activity, while live controls let analysts tune the risk threshold
-                without retraining the model.
+                every record by fraud probability. Crisp monochrome controls let
+                analysts tune the risk threshold without retraining the model,
+                while crimson alerts mark every suspicious transaction.
             </p>
             <div class="pill-row">
                 <span class="pill">Random Forest</span>
@@ -1033,7 +994,7 @@ def render_empty_state() -> None:
         with column:
             st.markdown(
                 f"""
-                <div class="empty-card">
+                <div class="empty-card reveal-on-scroll">
                     <div class="step">{step}</div>
                     <h4>{title}</h4>
                     <p>{body}</p>
@@ -1439,50 +1400,6 @@ def main() -> None:
         f"THRESHOLD {threshold:.0%}"
     )
 
-    metric_columns = st.columns(3)
-    total_slot = metric_columns[0].empty()
-    fraud_slot = metric_columns[1].empty()
-    metric_columns[2].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
-
-    counter_token = f"counters::{source_key}"
-    if st.session_state.get("counter_token") == counter_token:
-        total_slot.metric("TOTAL TRANSACTIONS", f"{total:,}")
-        fraud_slot.metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
-    else:
-        animate_counters(total_slot, fraud_slot, total, fraud_count)
-        st.session_state["counter_token"] = counter_token
-
-    if simulate_clicked:
-        st.markdown("### LIVE STREAM SIMULATION")
-        stream_slot = st.empty()
-        stream_sample = scored.sample(n=min(10, len(scored)))
-        for _, stream_row in stream_sample.iterrows():
-            try:
-                stream_amount = float(
-                    pd.to_numeric(
-                        pd.Series([stream_row.get("Amount")]), errors="coerce"
-                    )
-                    .fillna(0.0)
-                    .iloc[0]
-                )
-            except Exception:
-                stream_amount = 0.0
-            stream_probability = float(stream_row.get("Fraud Probability", 0.0))
-            if stream_probability >= threshold:
-                stream_slot.markdown(
-                    f'<div class="stream-blocked">&#9679; BLOCKED: '
-                    f"${stream_amount:,.2f} &mdash; FRAUD ALERT</div>",
-                    unsafe_allow_html=True,
-                )
-            else:
-                stream_slot.markdown(
-                    f'<div class="stream-approved">&#9679; APPROVED: '
-                    f"${stream_amount:,.2f}</div>",
-                    unsafe_allow_html=True,
-                )
-            time.sleep(0.1)
-        st.caption("Live stream simulation complete — 10 transactions inspected.")
-
     if "Class" in scored.columns:
         truth = pd.to_numeric(scored["Class"], errors="coerce")
         truth_mask = truth.isin([0, 1])
@@ -1580,7 +1497,7 @@ def main() -> None:
 
         st.markdown(
             f"""
-            <div class="insight-card">
+            <div class="insight-card reveal-on-scroll">
                 <h4>BATCH RISK OVERVIEW</h4>
                 <p><strong>{fraud_count:,}</strong> of <strong>{total:,}</strong>
                 transactions are flagged as fraudulent
@@ -1597,43 +1514,50 @@ def main() -> None:
 
         render_flagged_amounts(fraud_df)
 
-    if "Class" in scored.columns:
-        with st.expander("GROUND-TRUTH EVALUATION (OPTIONAL)"):
-            truth = pd.to_numeric(scored["Class"], errors="coerce")
-            truth_mask = truth.isin([0, 1])
-            if not truth_mask.any():
-                st.info(
-                    "The Class column is present but contains no binary labels, "
-                    "so ground-truth metrics cannot be computed."
+    counter_token = f"counters::{source_key}"
+    metric_columns = st.columns(3)
+    total_slot = metric_columns[0].empty()
+    fraud_slot = metric_columns[1].empty()
+    metric_columns[2].metric("FRAUD RATE", f"{fraud_rate:.2f}%")
+
+    if st.session_state.get("counter_token") == counter_token:
+        total_slot.metric("TOTAL TRANSACTIONS", f"{total:,}")
+        fraud_slot.metric("FRAUDULENT TRANSACTIONS DETECTED", f"{fraud_count:,}")
+    else:
+        time.sleep(1.5)
+        animate_counters(total_slot, fraud_slot, total, fraud_count)
+        st.session_state["counter_token"] = counter_token
+
+    if simulate_clicked:
+        st.markdown("### LIVE STREAM SIMULATION")
+        stream_slot = st.empty()
+        stream_sample = scored.sample(n=min(10, len(scored)))
+        for _, stream_row in stream_sample.iterrows():
+            try:
+                stream_amount = float(
+                    pd.to_numeric(
+                        pd.Series([stream_row.get("Amount")]), errors="coerce"
+                    )
+                    .fillna(0.0)
+                    .iloc[0]
+                )
+            except Exception:
+                stream_amount = 0.0
+            stream_probability = float(stream_row.get("Fraud Probability", 0.0))
+            if stream_probability >= threshold:
+                stream_slot.markdown(
+                    f'<div class="stream-blocked">&#9679; BLOCKED: '
+                    f"${stream_amount:,.2f} &mdash; FRAUD ALERT</div>",
+                    unsafe_allow_html=True,
                 )
             else:
-                y_true = truth.loc[truth_mask].astype(int)
-                y_pred = (
-                    scored.loc[truth_mask, "Prediction"] == "Fraud"
-                ).astype(int)
-
-                precision = precision_score(y_true, y_pred, zero_division=0)
-                recall = recall_score(y_true, y_pred, zero_division=0)
-                f1 = f1_score(y_true, y_pred, zero_division=0)
-                matrix = confusion_matrix(y_true, y_pred, labels=[0, 1])
-
-                cols = st.columns(3)
-                cols[0].metric("PRECISION", f"{precision:.3f}")
-                cols[1].metric("RECALL", f"{recall:.3f}")
-                cols[2].metric("F1-SCORE", f"{f1:.3f}")
-
-                st.dataframe(
-                    pd.DataFrame(
-                        matrix,
-                        index=["Actual normal", "Actual fraud"],
-                        columns=["Predicted normal", "Predicted fraud"],
-                    ),
-                    use_container_width=True,
+                stream_slot.markdown(
+                    f'<div class="stream-approved">&#9679; APPROVED: '
+                    f"${stream_amount:,.2f}</div>",
+                    unsafe_allow_html=True,
                 )
-                st.caption(
-                    "Metrics are computed at the selected threshold using the "
-                    "labels supplied in the uploaded file."
-                )
+            time.sleep(0.1)
+        st.caption("Live stream simulation complete — 10 transactions inspected.")
 
     st.markdown("### TRANSACTION-LEVEL RESULTS")
 
@@ -1777,6 +1701,44 @@ def main() -> None:
             disabled=fraud_count == 0,
         )
 
+    if "Class" in scored.columns:
+        with st.expander("GROUND-TRUTH EVALUATION (OPTIONAL)"):
+            truth = pd.to_numeric(scored["Class"], errors="coerce")
+            truth_mask = truth.isin([0, 1])
+            if not truth_mask.any():
+                st.info(
+                    "The Class column is present but contains no binary labels, "
+                    "so ground-truth metrics cannot be computed."
+                )
+            else:
+                y_true = truth.loc[truth_mask].astype(int)
+                y_pred = (
+                    scored.loc[truth_mask, "Prediction"] == "Fraud"
+                ).astype(int)
+
+                precision = precision_score(y_true, y_pred, zero_division=0)
+                recall = recall_score(y_true, y_pred, zero_division=0)
+                f1 = f1_score(y_true, y_pred, zero_division=0)
+                matrix = confusion_matrix(y_true, y_pred, labels=[0, 1])
+
+                cols = st.columns(3)
+                cols[0].metric("PRECISION", f"{precision:.3f}")
+                cols[1].metric("RECALL", f"{recall:.3f}")
+                cols[2].metric("F1-SCORE", f"{f1:.3f}")
+
+                st.dataframe(
+                    pd.DataFrame(
+                        matrix,
+                        index=["Actual normal", "Actual fraud"],
+                        columns=["Predicted normal", "Predicted fraud"],
+                    ),
+                    use_container_width=True,
+                )
+                st.caption(
+                    "Metrics are computed at the selected threshold using the "
+                    "labels supplied in the uploaded file."
+                )
+
     st.markdown("### SECURITY EVENT LOG")
     threat_level = "HIGH" if fraud_count else "LOW"
     log_entries = [
@@ -1790,7 +1752,7 @@ def main() -> None:
         f'<div class="t-{css_class}">{message}</div>'
         for css_class, message in log_entries
     )
-    st.markdown(f'<div class="terminal">{log_html}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="terminal reveal-on-scroll">{log_html}</div>', unsafe_allow_html=True)
 
     st.markdown(
         '<div class="footer-note">TECHLINE BANK // AI FRAUD DETECTION SYSTEM // '
@@ -1801,3 +1763,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+```
