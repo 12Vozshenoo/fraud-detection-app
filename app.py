@@ -1,4 +1,3 @@
-```python
 """Streamlit web interface for the TechLine Bank fraud detection system."""
 
 from __future__ import annotations
