@@ -46,26 +46,39 @@ CUSTOM_CSS = """
     --crimson-dark: #D32F2F;
 }
 
-@keyframes gradientFlow {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
+/* Smooth scrolling base */
+html {
+    scroll-behavior: smooth;
 }
 
-@keyframes gridDrift {
-    0% { transform: translate3d(0, 0, 0); }
-    100% { transform: translate3d(48px, 48px, 0); }
+/* Floating Background Orbs (The "Flying" effect) */
+@keyframes floatOrb1 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(5vw, 10vh) scale(1.1); }
+    100% { transform: translate(0, 0) scale(1); }
 }
 
-@keyframes uploaderPulse {
-    0%, 100% {
-        border-color: var(--border);
-        box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
+@keyframes floatOrb2 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-10vw, -5vh) scale(1.05); }
+    100% { transform: translate(0, 0) scale(1); }
+}
+
+/* Micro-interactions and Reveal Animations */
+@keyframes revealUp {
+    from {
+        opacity: 0;
+        transform: translateY(40px) scale(0.98);
     }
-    50% {
-        border-color: var(--text);
-        box-shadow: 0 0 22px rgba(240, 237, 230, 0.12);
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
     }
+}
+
+@keyframes dotPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.7); opacity: 0.45; }
 }
 
 @keyframes laserScan {
@@ -75,26 +88,9 @@ CUSTOM_CSS = """
     100% { top: 106%; opacity: 0; }
 }
 
-@keyframes dotPulse {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-    50% {
-        transform: scale(1.7);
-        opacity: 0.45;
-    }
-}
-
-@keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+@keyframes uploaderPulse {
+    0%, 100% { border-color: var(--border); box-shadow: 0 0 12px rgba(0, 0, 0, 0.45); }
+    50% { border-color: var(--text); box-shadow: 0 0 22px rgba(240, 237, 230, 0.12); }
 }
 
 html, body, [class*="css"] {
@@ -103,15 +99,12 @@ html, body, [class*="css"] {
 
 .stApp {
     background-color: var(--bg);
-    background-image:
-        radial-gradient(circle at 12% 0%, rgba(240, 237, 230, 0.04), transparent 45%),
-        radial-gradient(circle at 88% 100%, rgba(229, 57, 53, 0.06), transparent 45%),
-        linear-gradient(-45deg, #140C0E, #1B1012, #140C0E, #1A0F11);
-    background-size: 100% 100%, 100% 100%, 400% 400%;
-    animation: gradientFlow 28s ease infinite;
     color: var(--text);
+    position: relative;
+    overflow-x: hidden;
 }
 
+/* Animated grid */
 .stApp::before {
     content: "";
     position: fixed;
@@ -119,19 +112,36 @@ html, body, [class*="css"] {
     pointer-events: none;
     z-index: 0;
     background-image:
-        linear-gradient(rgba(240, 237, 230, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(240, 237, 230, 0.035) 1px, transparent 1px);
+        linear-gradient(rgba(240, 237, 230, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(240, 237, 230, 0.025) 1px, transparent 1px);
     background-size: 48px 48px;
-    animation: gridDrift 18s linear infinite;
     -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 85%);
     mask-image: radial-gradient(circle at 50% 30%, #000 20%, transparent 85%);
 }
 
-[data-testid="stAppViewContainer"],
-[data-testid="stHeader"] {
-    background: transparent !important;
+/* Floating light orbs */
+.stApp::after {
+    content: "";
+    position: fixed;
+    top: -10%;
+    left: -10%;
+    width: 60vw;
+    height: 60vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229, 57, 53, 0.08) 0%, transparent 60%);
+    filter: blur(80px);
+    z-index: -1;
+    pointer-events: none;
+    animation: floatOrb1 25s ease-in-out infinite;
+}
+
+[data-testid="stAppViewContainer"] {
     position: relative;
     z-index: 1;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
 }
 
 .block-container {
@@ -143,7 +153,7 @@ html, body, [class*="css"] {
 h1, h2, h3, h4, h5, h6 {
     font-family: 'Cinzel', serif !important;
     color: #F0EDE6 !important;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
 }
 
 [data-testid="stMarkdownContainer"] p,
@@ -151,14 +161,16 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--text);
 }
 
+/* Global smooth transitions for hover effects */
 button, [role="button"], input, select,
 [data-baseweb="select"], [data-testid="stSlider"],
 [data-testid="stMetric"], [data-testid="stFileUploader"],
 [data-testid="stDataFrame"], [data-testid="stPlotlyChart"],
 [data-testid="stExpander"], .hero, .insight-card, .empty-card {
-    transition: all 0.4s ease-in-out !important;
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
 }
 
+/* Scroll Reveal Animation */
 .reveal-on-scroll,
 .hero,
 .insight-card,
@@ -168,7 +180,7 @@ div[data-testid="stMetric"],
 div[data-testid="stPlotlyChart"],
 div[data-testid="stDataFrame"],
 div[data-testid="stExpander"] {
-    animation: fadeUp 0.9s ease-out both;
+    animation: revealUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @supports (animation-timeline: view()) {
@@ -181,10 +193,19 @@ div[data-testid="stExpander"] {
     div[data-testid="stPlotlyChart"],
     div[data-testid="stDataFrame"],
     div[data-testid="stExpander"] {
-        animation: fadeUp 1s ease-out both;
+        animation: revealUp 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
         animation-timeline: view();
-        animation-range: entry 10% cover 30%;
+        animation-range: entry 5% cover 30%;
     }
+}
+
+/* Micro-interactions for Cards */
+div[data-testid="stMetric"]:hover,
+.insight-card:hover,
+.empty-card:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6) !important;
+    border-color: var(--text) !important;
 }
 
 .hero {
@@ -195,16 +216,13 @@ div[data-testid="stExpander"] {
     padding: 2.1rem 2.4rem;
     margin-bottom: 1.2rem;
     overflow: hidden;
-    box-shadow:
-        0 0 18px rgba(0, 0, 0, 0.55),
-        inset 0 0 46px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.55), inset 0 0 46px rgba(0, 0, 0, 0.35);
 }
 
 .hero:hover {
+    transform: translateY(-3px);
     border-color: var(--text);
-    box-shadow:
-        0 0 24px rgba(240, 237, 230, 0.10),
-        0 0 52px rgba(229, 57, 53, 0.08);
+    box-shadow: 0 0 24px rgba(240, 237, 230, 0.10), 0 0 52px rgba(229, 57, 53, 0.08);
 }
 
 .hero::after {
@@ -258,17 +276,13 @@ div[data-testid="stExpander"] {
     font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.06em;
-    transition: all 0.4s ease-in-out;
-}
-
-.hero .pill:nth-child(even) {
-    border-color: var(--border-soft);
-    color: var(--text);
+    transition: all 0.3s ease-in-out;
 }
 
 .hero .pill:hover {
     transform: translateY(-2px) scale(1.05);
     border-color: var(--text);
+    background: rgba(240, 237, 230, 0.08);
 }
 
 .status-banner {
@@ -314,11 +328,6 @@ div[data-testid="stMetric"] {
     padding: 1rem 1.15rem;
     min-height: 118px;
     box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
-}
-
-div[data-testid="stMetric"]:hover {
-    border-color: var(--text);
-    box-shadow: 0 0 20px rgba(240, 237, 230, 0.10);
 }
 
 div[data-testid="stMetricLabel"] p {
@@ -446,7 +455,8 @@ div[data-testid="stFileUploader"] button:hover {
     background: var(--text) !important;
     color: #140C0E !important;
     border-color: var(--text) !important;
-    transform: translateY(-2px) scale(1.02);
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 4px 12px rgba(240, 237, 230, 0.2);
 }
 
 div[data-testid="stSlider"] [role="slider"],
@@ -484,12 +494,8 @@ div[data-testid="stDataFrame"] {
     box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
 }
 
-div[data-testid="stDataFrame"]:hover {
-    border-color: var(--text);
-}
-
 div[data-testid="stDataFrame"] [role="row"] {
-    transition: all 0.4s ease-in-out !important;
+    transition: all 0.3s ease-in-out !important;
 }
 
 div[data-testid="stDataFrame"] [role="row"]:hover {
@@ -505,7 +511,9 @@ div[data-testid="stPlotlyChart"] {
 }
 
 div[data-testid="stPlotlyChart"]:hover {
+    transform: translateY(-5px);
     border-color: var(--text);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
 }
 
 div[data-testid="stExpander"] details {
